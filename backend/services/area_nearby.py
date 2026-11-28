@@ -8,7 +8,9 @@ backend/services/area_nearby.py
   실호출(2026-11-20): 성수 1,640 · 강남역 3,358 · 창원 상남 772곳, 소분류 120~140종 — 코드 11개 묶음(음식점·미용 등)보다 구체적이고
   호출도 1~4번이라 오히려 적다. 응답 1회 0.25초.
 - 방문자 요청마다 외부 API를 부르므로(스냅샷 방식 불가 — 좌표가 임의) 부하 보호 4종: 같은 좌표 24시간 캐시 · 동시 2건 ·
-  IP당 분당 12회 · 하루 총 호출 상한(수집 스크립트와 같은 data.go.kr 키 한도를 공유하므로).
+  IP당 분당 12회 · IP당 하루 호출 상한 · 하루 총 호출 상한(수집 스크립트와 같은 data.go.kr 키 한도를 공유하므로).
+  IP 상한은 좌표 수가 아니라 **외부 호출 수**(페이지·재시도 포함)로 센다 — 좌표로 세면 좌표 하나가 최대 12회라
+  IP 4개로 하루 총량이 소진된다(2026-11-28 보안 검토).
 - 개별 가게 이름·주소·상가 ID는 응답에 넣지 않는다(집계 수만). 좌표·검색어는 저장·로그하지 않는다.
 - 이 API는 폐업 정보가 없다 — 반경 300m 폐업 현황은 제공하지 않고 화면에 그렇게 적는다(구/시 단위 누적 폐업은 지역 페이지).
 """
@@ -47,8 +49,7 @@ _place_cache: "OrderedDict[str, tuple[float, list]]" = OrderedDict()
 _sem: asyncio.Semaphore | None = None
 _hits: dict[str, deque] = {}
 _budget = {"day": "", "used": 0}
-_ip_misses: dict[str, int] = {}
-_ip_miss_day = {"day": ""}
+_ip_calls: dict[str, int] = {}  # 날짜가 바뀌면 _budget 과 함께 비운다. 항목은 차감에 성공한 때만 생겨 하루 총량 이하
 DEADLINE_SEC = 25  # 한 요청이 동시 처리 칸(세마포어)을 오래 잡지 않게 하는 전체 시간 상한
 
 
@@ -78,35 +79,27 @@ def daily_limit() -> int:
         return 1500
 
 
-def ip_daily_miss_limit() -> int:
+def ip_daily_call_limit() -> int:
     try:
-        return max(0, int(os.getenv("AREA_NEARBY_IP_DAILY_MISSES", "40")))
+        return max(0, int(os.getenv("AREA_NEARBY_IP_DAILY_CALLS", "120")))
     except ValueError:
-        return 40
+        return 120
 
 
-def _spend_ip_miss(ip: str | None) -> None:
-    """같은 IP가 캐시에 없는 좌표를 하루에 너무 많이 조회하는 것(예산 소진 공격)을 막는다. 캐시 적중은 세지 않는다."""
-    if not ip:
-        return
-    today = datetime.now(KST).strftime("%Y-%m-%d")
-    if _ip_miss_day["day"] != today:
-        _ip_miss_day["day"] = today
-        _ip_misses.clear()
-    n = _ip_misses.get(ip, 0)
-    if n >= ip_daily_miss_limit():
-        raise IpDailyLimit()
-    _ip_misses[ip] = n + 1
-
-
-def _spend(n: int = 1) -> None:
-    """data.go.kr 호출 1회를 예산에서 차감한다. 한도를 넘으면 호출하지 않고 DailyLimit."""
+def _spend(ip: str | None = None) -> None:
+    """data.go.kr 호출 1회를 하루 총량과 IP 몫에서 함께 차감한다. 어느 한도든 넘으면 둘 다 차감하지 않고 호출도 하지 않는다."""
     today = datetime.now(KST).strftime("%Y-%m-%d")
     if _budget["day"] != today:
         _budget["day"], _budget["used"] = today, 0
-    if _budget["used"] + n > daily_limit():
+        _ip_calls.clear()
+    if _budget["used"] + 1 > daily_limit():
         raise DailyLimit()
-    _budget["used"] += n
+    if ip:
+        n = _ip_calls.get(ip, 0)
+        if n >= ip_daily_call_limit():
+            raise IpDailyLimit()
+        _ip_calls[ip] = n + 1
+    _budget["used"] += 1
 
 
 def check_rate(ip: str, now: float | None = None) -> None:
@@ -134,7 +127,7 @@ def _lru_put(store: OrderedDict, key, value, limit: int) -> None:
         store.popitem(last=False)
 
 
-async def _fetch_page(cx: float, cy: float, page: int) -> dict | None:
+async def _fetch_page(cx: float, cy: float, page: int, ip: str | None = None) -> dict | None:
     """storeListInRadius 한 페이지 — 실패 시 None(호출부가 '일부만 집계'로 표시)."""
     key = os.getenv("SBIZ_API_KEY")
     if not key:
@@ -143,7 +136,7 @@ async def _fetch_page(cx: float, cy: float, page: int) -> dict | None:
               "numOfRows": PAGE_ROWS, "pageNo": page}
     for attempt in (1, 2):
         try:
-            _spend()
+            _spend(ip)
             async with aiohttp.ClientSession() as s:
                 async with s.get(_SBIZ_URL, params=params, timeout=aiohttp.ClientTimeout(total=15)) as r:
                     if r.status == 200:
@@ -152,7 +145,7 @@ async def _fetch_page(cx: float, cy: float, page: int) -> dict | None:
                             return data
                         _logger.warning("area_nearby_no_body page=%s", page)
                         return None
-        except DailyLimit:
+        except (DailyLimit, IpDailyLimit):
             raise
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as e:
             _logger.warning("area_nearby_fetch_error page=%s try=%s: %s", page, attempt, type(e).__name__)
@@ -185,15 +178,15 @@ def aggregate(pages: list[dict], expected_total: int) -> dict:
             "complete": expected_total > 0 and counted >= expected_total}
 
 
-async def _collect(cx: float, cy: float) -> dict:
-    first = await _fetch_page(cx, cy, 1)
+async def _collect(cx: float, cy: float, ip: str | None = None) -> dict:
+    first = await _fetch_page(cx, cy, 1, ip)
     if first is None:
         return {"available": False, "reason": "fetch_failed", "radius_m": RADIUS_M}
     total = int(first.get("body", {}).get("totalCount") or 0)
     pages = [first]
     need = min(MAX_PAGES, -(-total // PAGE_ROWS))
     for p in range(2, need + 1):
-        d = await _fetch_page(cx, cy, p)
+        d = await _fetch_page(cx, cy, p, ip)
         if d is not None:
             pages.append(d)
     agg = aggregate(pages, total)
@@ -226,9 +219,8 @@ async def nearby(lon: float, lat: float, ip: str | None = None) -> dict:
         hit = _cache.get((cx, cy))  # 대기하는 동안 같은 좌표가 채워졌을 수 있다
         if hit and time.time() - hit[0] < CACHE_TTL_SEC:
             return hit[1]
-        _spend_ip_miss(ip)  # 캐시에 없는 좌표를 실제로 외부에 물어볼 때만 센다
         try:
-            return await asyncio.wait_for(_collect(cx, cy), DEADLINE_SEC)
+            return await asyncio.wait_for(_collect(cx, cy, ip), DEADLINE_SEC)
         except asyncio.TimeoutError:
             _logger.warning("area_nearby_deadline")
             return {"available": False, "reason": "fetch_failed", "radius_m": RADIUS_M}
