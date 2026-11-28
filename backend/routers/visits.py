@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import time
+from collections import Counter
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
@@ -30,6 +31,14 @@ _AUTH_TTL = 600
 # IP 는 분당 횟수 제한에만 메모리에서 쓰고 저장하지 않는다(워커 1개 전제)
 _rate: dict[str, tuple[int, int]] = {}
 _auth_memo: dict[str, tuple[float, str | None]] = {}
+# 수집 상태(서버 재시작 이후, 메모리) — '0건'이 방문 없음인지 고장인지 관리자 화면에서 가르기 위한 값
+_started_at = int(time.time())
+_stats: Counter = Counter()
+_last_error: dict = {}
+
+
+def _note(result: str) -> None:
+    _stats[result] += 1
 
 
 def _enabled() -> bool:
@@ -75,24 +84,34 @@ async def collect_visit(request: Request):
     try:
         if not _enabled():
             return done
+        _note("received")
         ua = request.headers.get("user-agent", "")
         if visit_store.is_bot(ua):
+            _note("bot")
             return done
         # 우리 화면에서 보낸 요청만(브라우저는 POST 에 Origin 을 붙인다). 위조는 가능하므로 잡음 제거용이다
         origin_host = (request.headers.get("origin") or "").split("://")[-1].split(":")[0]
         if origin_host not in visit_store.OWN_HOSTS:
+            _note("foreign_origin")
             return done
         ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
         if _rate_limited(ip):
+            _note("rate_limited")
             return done
         if int(request.headers.get("content-length") or 0) > _MAX_BODY:
+            _note("invalid")
             return done
         raw = await request.body()
         if len(raw) > _MAX_BODY:
+            _note("invalid")
             return done
-        body = json.loads(raw)
-        vid = body.get("vid")
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            body = None
+        vid = body.get("vid") if isinstance(body, dict) else None
         if not isinstance(vid, str) or not _VID_RE.match(vid):
+            _note("invalid")
             return done
         if body.get("exclude") is True:
             # 관리자 화면을 연 브라우저 — 자기 id(난수)의 기록만 지울 수 있다
@@ -100,6 +119,28 @@ async def collect_visit(request: Request):
             return done
         path = visit_store.clean_path(body.get("path"))
         if not path or path == "/admin" or path.startswith("/admin/"):
+            _note("invalid")
+            return done
+
+        kind = body.get("kind")
+        if kind == "action":
+            # 행동·머문 시간에는 로그인 토큰을 받지 않는다 — 로그인 여부는 같은 방문의 화면 기록에서 안다
+            name = body.get("name")
+            if not isinstance(name, str) or name not in visit_store.ACTIONS:
+                _note("invalid")
+                return done
+            detail = visit_store.clean_detail(body.get("detail")) if visit_store.ACTIONS[name][1] else None
+            _note(await asyncio.to_thread(visit_store.record_action, vid, name, detail, path))
+            return done
+        if kind == "time":
+            seconds = body.get("seconds")
+            if isinstance(seconds, bool) or not isinstance(seconds, int) or seconds < 1:
+                _note("invalid")
+                return done
+            _note(await asyncio.to_thread(visit_store.record_time, vid, path, seconds))
+            return done
+        if kind is not None:
+            _note("invalid")
             return done
 
         logged_in = False
@@ -109,11 +150,12 @@ async def collect_visit(request: Request):
             if email is not None:
                 if email and email in _excluded_emails():
                     await asyncio.to_thread(visit_store.exclude_visitor, vid)
+                    _note("excluded")
                     return done
                 logged_in = True
 
         country = (request.headers.get("cf-ipcountry") or "").upper()
-        await asyncio.to_thread(visit_store.record, {
+        _note(await asyncio.to_thread(visit_store.record, {
             "visitor_id": vid,
             "path": path,
             "ref_host": visit_store.clean_ref_host(body.get("ref")),
@@ -124,8 +166,10 @@ async def collect_visit(request: Request):
             "logged_in": logged_in,
             "country": country if re.fullmatch(r"[A-Z]{2}", country) and country != "XX" else None,
             **visit_store.parse_user_agent(ua),
-        })
+        }))
     except Exception as e:
+        _note("error")
+        _last_error.update(ts=int(time.time()), type=type(e).__name__)
         _logger.warning(f"[visits] 수집 실패: {type(e).__name__}: {e}")
     return done
 
@@ -135,11 +179,19 @@ async def visit_summary(
     days: int = Query(7, ge=1, le=90),
     audience: str = Query("all", pattern="^(all|member|guest)$"),
     device: str = Query("all", pattern="^(all|PC|모바일|태블릿)$"),
+    limit: int = Query(100, ge=1, le=5000),
     _=Depends(verify_admin),
 ):
     try:
-        data = await asyncio.to_thread(visit_store.summarize, days, audience, device)
+        data = await asyncio.to_thread(visit_store.summarize, days, audience, device, limit)
     except Exception as e:
         _logger.warning(f"[visits] 집계 실패: {type(e).__name__}: {e}")
         raise HTTPException(status_code=503, detail="방문 기록을 읽지 못했습니다")
+    data["health"].update(
+        since_restart=_started_at,
+        counts=dict(_stats),
+        last_error=_last_error or None,
+        # 값 자체는 내보내지 않고 설정 여부만
+        admin_email_configured=bool(os.getenv("ADMIN_EMAILS", "").strip()),
+    )
     return {**data, "enabled": _enabled()}

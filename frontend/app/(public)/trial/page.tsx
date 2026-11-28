@@ -6,6 +6,7 @@ import Link from "next/link";
 import { SiteFooter } from "@/components/common/SiteFooter";
 import { AuthNavControlClient } from "@/components/common/AuthNavControlClient";
 import { trialScan, searchTrialBusiness, ApiError } from "@/lib/api";
+import { trackTrialStart } from "@/lib/analytics";
 import { mapNaverCategory, FLAT_CATEGORY_MAP } from "@/lib/categories";
 import { getBriefingEligibility } from "@/lib/userGroup";
 import { useBriefingCategories } from "@/lib/useBriefingCategories";
@@ -632,6 +633,8 @@ export default function TrialPage() {
     try {
       const keyword = buildKeyword();
       const businessNameOverride = candidateTitle || form.business_name;
+      // 측정 요청을 실제로 보내는 시점(2026-11-28 이전에는 이 계측을 부르는 곳이 없었다)
+      trackTrialStart(selectedCategory);
       const data = await trialScan({
         business_name:
           isStartupMode && !businessNameOverride

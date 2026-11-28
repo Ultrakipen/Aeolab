@@ -1,32 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, RefreshCw } from "lucide-react";
-
-const ADMIN_PROXY = "/api/admin-proxy";
-
-interface Count { name: string; count: number }
-interface Session {
-  start: number; end: number; logged_in: boolean; source: string; ref_host: string | null;
-  utm_medium: string | null; utm_campaign: string | null; device: string; browser: string; os: string;
-  country: string | null; visitor: string; is_returning: boolean; page_count: number;
-  pages: { ts: number; path: string; logged_in: boolean }[];
-}
-interface Summary {
-  enabled: boolean; truncated: boolean; collecting_since: number | null; generated_at: number; retention_days: number;
-  totals: {
-    visitors: number; member_visitors: number; guest_visitors: number; new_visitors: number; returning_visitors: number;
-    sessions: number; member_sessions: number; pageviews: number; single_page_sessions: number; active_now: number;
-  };
-  daily: { date: string; member: number; guest: number; sessions: number; pageviews: number }[];
-  hourly: { hour: number; sessions: number }[];
-  sources: { name: string; sessions: number; visitors: number; reach: Record<string, number> }[];
-  reach_steps: { key: string; label: string }[];
-  pages: { name: string; count: number; visitors: number }[];
-  devices: Count[]; browsers: Count[]; os: Count[]; countries: Count[];
-  entry_pages: Count[]; exit_pages: Count[]; campaigns: Count[];
-  recent: Session[];
-}
+import { Download, Loader2, RefreshCw } from "lucide-react";
+import { Comparison } from "./Comparison";
+import { Funnel } from "./Funnel";
+import { LinkBuilder } from "./LinkBuilder";
+import { StatusPanel, StatusSummary } from "./StatusPanel";
+import { download, sessionsCsv } from "./csv";
+import { ADMIN_PROXY, Card, Empty, duration, kst, num, type Count, type Session, type Summary } from "./shared";
 
 const PERIODS = [
   { value: 1, label: "오늘" }, { value: 7, label: "7일" }, { value: 30, label: "30일" }, { value: 90, label: "90일" },
@@ -38,13 +19,7 @@ const DEVICES = [
   { value: "all", label: "모든 기기" }, { value: "PC", label: "PC" },
   { value: "모바일", label: "모바일" }, { value: "태블릿", label: "태블릿" },
 ];
-
-const kst = (ts: number, withDate = true) =>
-  new Date(ts * 1000).toLocaleString("ko-KR", {
-    timeZone: "Asia/Seoul", hour12: false, hour: "2-digit", minute: "2-digit",
-    ...(withDate ? { month: "numeric", day: "numeric" } : {}),
-  });
-const num = (n: number) => n.toLocaleString("ko-KR");
+const EXPORT_LIMIT = 5000;
 
 function Segment<T extends string | number>({ label, options, value, onChange }: {
   label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
@@ -65,16 +40,6 @@ function Segment<T extends string | number>({ label, options, value, onChange }:
   );
 }
 
-function Card({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
-  return (
-    <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 md:p-5">
-      <h2 className="text-base font-bold text-gray-900">{title}</h2>
-      {note && <p className="mt-0.5 text-sm text-gray-600">{note}</p>}
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
 function Stat({ label, value, sub }: { label: string; value: number; sub?: string }) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-3 md:p-4">
@@ -86,7 +51,7 @@ function Stat({ label, value, sub }: { label: string; value: number; sub?: strin
 }
 
 function BarList({ rows, unit = "회" }: { rows: Count[]; unit?: string }) {
-  if (!rows.length) return <p className="text-sm text-gray-600">해당 기록 없음</p>;
+  if (!rows.length) return <Empty />;
   const max = Math.max(...rows.map((r) => r.count), 1);
   const total = rows.reduce((a, r) => a + r.count, 0);
   return (
@@ -162,14 +127,23 @@ function HourChart({ rows }: { rows: Summary["hourly"] }) {
   );
 }
 
-function PagePath({ session }: { session: Session }) {
+/** 화면 이동과 행동을 시간 순으로 */
+function Timeline({ session, labels }: { session: Session; labels: Summary["action_labels"] }) {
+  const items = [
+    ...session.pages.map((p) => ({ ts: p.ts, text: p.path, action: false, login: p.logged_in })),
+    ...session.actions.map((a) => ({
+      ts: a.ts, text: `${labels[a.name] ?? a.name}${a.detail ? ` (${a.detail})` : ""}`, action: true, login: false,
+    })),
+  ].sort((a, b) => a.ts - b.ts);
   return (
     <ol className="space-y-1 text-sm">
-      {session.pages.map((p, i) => (
-        <li key={`${p.ts}-${i}`} className="flex gap-2">
-          <span className="shrink-0 text-gray-600">{kst(p.ts, false)}</span>
-          <span className="break-all text-gray-800">{p.path}</span>
-          {p.logged_in && <span className="shrink-0 text-blue-700">로그인</span>}
+      {items.map((item, i) => (
+        <li key={`${item.ts}-${i}`} className="flex gap-2">
+          <span className="shrink-0 text-gray-600">{kst(item.ts, false)}</span>
+          <span className={`break-all ${item.action ? "font-semibold text-emerald-800" : "text-gray-800"}`}>
+            {item.action ? `행동: ${item.text}` : item.text}
+          </span>
+          {item.login && <span className="shrink-0 text-blue-700">로그인</span>}
         </li>
       ))}
       {session.page_count > session.pages.length && (
@@ -179,39 +153,42 @@ function PagePath({ session }: { session: Session }) {
   );
 }
 
-function RecentVisits({ rows }: { rows: Session[] }) {
+function RecentVisits({ rows, labels }: { rows: Session[]; labels: Summary["action_labels"] }) {
   const [shown, setShown] = useState(20);
-  if (!rows.length) return <p className="text-sm text-gray-600">해당 기록 없음</p>;
+  if (!rows.length) return <Empty />;
   return (
     <>
       <ul className="divide-y divide-gray-100">
         {rows.slice(0, shown).map((s) => {
-          const key = `${s.visitor}-${s.start}`;
           const badge = (
-            <span className={`rounded px-1.5 py-0.5 text-sm font-semibold ${s.logged_in ? "bg-blue-50 text-blue-700" : "bg-gray-100 text-gray-700"}`}>
-              {s.logged_in ? "로그인" : "비로그인"}
+            <span className="inline-flex flex-wrap gap-1">
+              <span className={`rounded px-1.5 py-0.5 text-sm font-semibold ${s.logged_in ? "bg-blue-50 text-blue-700" : "bg-gray-100 text-gray-700"}`}>
+                {s.logged_in ? "로그인" : "비로그인"}
+              </span>
+              {s.suspicious && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-sm font-semibold text-amber-900">의심</span>}
             </span>
           );
           const where = `${s.source}${s.utm_campaign ? ` (${s.utm_campaign})` : ""}`;
           const client = `${s.device} · ${s.browser} · ${s.os}${s.country ? ` · ${s.country}` : ""}`;
+          const amount = `${s.page_count}화면${s.actions.length ? ` · 행동 ${s.actions.length}` : ""} · ${s.is_returning ? "재방문" : "신규"}`;
           return (
-            <li key={key}>
+            <li key={`${s.visitor}-${s.start}`}>
               <details>
                 <summary className="cursor-pointer py-3">
                   {/* PC: 한 줄 */}
-                  <span className="hidden grid-cols-[7rem_5.5rem_minmax(0,1fr)_minmax(0,1.3fr)_8rem] items-center gap-2 align-middle text-sm md:inline-grid md:w-[calc(100%-1.5rem)]">
+                  <span className="hidden grid-cols-[7rem_7.5rem_minmax(0,1fr)_minmax(0,1.2fr)_11rem] items-center gap-2 align-middle text-sm md:inline-grid md:w-[calc(100%-1.5rem)]">
                     <span className="text-gray-700">{kst(s.start)}</span>
                     <span>{badge}</span>
                     <span className="truncate text-gray-900">{where}</span>
                     <span className="truncate text-gray-600">{client}</span>
-                    <span className="text-right text-gray-600">{s.page_count}화면 · {s.is_returning ? "재방문" : "신규"}</span>
+                    <span className="text-right text-gray-600">{amount}</span>
                   </span>
                   {/* 모바일: 카드 */}
                   <span className="inline-block w-[calc(100%-1.5rem)] align-top text-sm md:hidden">
                     <span className="flex items-center justify-between gap-2"><span className="text-gray-700">{kst(s.start)}</span>{badge}</span>
                     <span className="mt-1 block break-all font-semibold text-gray-900">{where}</span>
                     <span className="block text-gray-600">{client}</span>
-                    <span className="block text-gray-600">{s.page_count}화면 · {s.is_returning ? "재방문" : "신규"}</span>
+                    <span className="block text-gray-600">{amount}</span>
                   </span>
                 </summary>
                 <div className="mb-3 rounded-lg bg-gray-50 p-3">
@@ -219,8 +196,10 @@ function RecentVisits({ rows }: { rows: Session[] }) {
                     익명 방문자 {s.visitor}
                     {s.ref_host ? ` · 이전 사이트 ${s.ref_host}` : ""}
                     {s.utm_medium ? ` · 매체 ${s.utm_medium}` : ""}
+                    {s.seconds ? ` · 화면을 본 시간 ${duration(s.seconds)}(측정된 만큼)` : ""}
+                    {s.suspicious ? ` · 의심 이유: ${s.suspicious}` : ""}
                   </p>
-                  <PagePath session={s} />
+                  <Timeline session={s} labels={labels} />
                 </div>
               </details>
             </li>
@@ -238,43 +217,77 @@ function RecentVisits({ rows }: { rows: Session[] }) {
 }
 
 function Sources({ data }: { data: Summary }) {
-  if (!data.sources.length) return <p className="text-sm text-gray-600">해당 기록 없음</p>;
+  return <BarList rows={data.sources.map((s) => ({ name: `${s.name} (${num(s.visitors)}명)`, count: s.sessions }))} />;
+}
+
+function PageTable({ data }: { data: Summary }) {
+  const [all, setAll] = useState(false);
+  if (!data.pages.length) return <Empty />;
+  const time = (p: Summary["pages"][number]) =>
+    p.median_seconds === null ? "측정 없음" : `${duration(p.median_seconds)}${p.timed_visits < 5 ? " (참고용)" : ""}`;
   return (
     <>
-      <div className="hidden overflow-x-auto md:block" tabIndex={0}>
-        <table className="w-full text-sm">
+      <div className="hidden md:block">
+        <table className="w-full table-fixed text-sm">
           <thead>
             <tr className="border-b border-gray-200 text-left text-gray-600">
-              <th className="py-2 pr-3 font-medium">유입 경로</th>
-              <th className="px-2 py-2 text-right font-medium">방문</th>
+              <th className="w-1/2 py-2 pr-3 font-medium">화면</th>
+              <th className="px-2 py-2 text-right font-medium">본 횟수</th>
               <th className="px-2 py-2 text-right font-medium">방문자</th>
-              {data.reach_steps.map((s) => <th key={s.key} className="px-2 py-2 text-right font-medium">{s.label}</th>)}
+              <th className="px-2 py-2 text-right font-medium">본 시간(중간값)</th>
+              <th className="px-2 py-2 text-right font-medium">측정된 방문</th>
             </tr>
           </thead>
           <tbody>
-            {data.sources.map((r) => (
-              <tr key={r.name} className="border-b border-gray-100">
-                <td className="break-all py-2 pr-3 text-gray-900">{r.name}</td>
-                <td className="px-2 py-2 text-right">{num(r.sessions)}</td>
-                <td className="px-2 py-2 text-right">{num(r.visitors)}</td>
-                {data.reach_steps.map((s) => <td key={s.key} className="px-2 py-2 text-right">{num(r.reach[s.key] ?? 0)}</td>)}
+            {data.pages.map((p) => (
+              <tr key={p.name} className="border-b border-gray-100">
+                <td className="break-all py-2 pr-3 text-gray-900">{p.name}</td>
+                <td className="px-2 py-2 text-right">{num(p.count)}</td>
+                <td className="px-2 py-2 text-right">{num(p.visitors)}</td>
+                <td className="px-2 py-2 text-right">{time(p)}</td>
+                <td className="px-2 py-2 text-right">{num(p.timed_visits)} / {num(p.visits)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <ul className="space-y-2 md:hidden">
-        {data.sources.map((r) => (
-          <li key={r.name} className="rounded-lg border border-gray-100 p-3 text-sm">
-            <div className="break-all font-semibold text-gray-900">{r.name}</div>
-            <div className="text-gray-700">방문 {num(r.sessions)}회 · 방문자 {num(r.visitors)}명</div>
-            <div className="mt-1 grid grid-cols-2 gap-x-3 text-gray-600">
-              {data.reach_steps.map((s) => <span key={s.key}>{s.label} {num(r.reach[s.key] ?? 0)}명</span>)}
-            </div>
+        {(all ? data.pages : data.pages.slice(0, 10)).map((p) => (
+          <li key={p.name} className="rounded-lg border border-gray-100 p-3 text-sm">
+            <div className="break-all font-semibold text-gray-900">{p.name}</div>
+            <div className="text-gray-700">{num(p.count)}회 · {num(p.visitors)}명</div>
+            <div className="text-gray-600">본 시간(중간값) {time(p)} · 측정 {num(p.timed_visits)} / {num(p.visits)}</div>
           </li>
         ))}
+        {data.pages.length > 10 && (
+          <li>
+            <button type="button" onClick={() => setAll((v) => !v)}
+              className="w-full rounded-lg border border-gray-200 py-2.5 text-sm text-gray-700">
+              {all ? "접기" : `나머지 ${data.pages.length - 10}개 보기`}
+            </button>
+          </li>
+        )}
       </ul>
     </>
+  );
+}
+
+function Actions({ data }: { data: Summary }) {
+  if (!data.actions.length) return <Empty />;
+  return (
+    <ul className="grid gap-x-6 md:grid-cols-2">
+      {data.actions.map((a) => (
+        <li key={a.name} className="border-b border-gray-100 py-2 text-sm">
+          <div className="flex justify-between gap-3">
+            <span className="font-semibold text-gray-900">{a.label}</span>
+            <span className="shrink-0 text-gray-700">{num(a.count)}회 · {num(a.visitors)}명</span>
+          </div>
+          {a.details.length > 0 && (
+            <div className="break-all text-gray-600">{a.details.map((d) => `${d.name} ${num(d.count)}`).join(" · ")}</div>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -285,15 +298,24 @@ export default function AdminVisitorsClient() {
   const [data, setData] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState("");
+
+  const fetchSummary = useCallback(async (limit: number, signal?: AbortSignal): Promise<Summary> => {
+    const qs = new URLSearchParams({
+      path: "admin/visitors/summary", days: String(days), audience, device, limit: String(limit),
+    });
+    const res = await fetch(`${ADMIN_PROXY}?${qs}`, { signal, cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  }, [days, audience, device]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError("");
+    setExportNote("");
     try {
-      const qs = new URLSearchParams({ path: "admin/visitors/summary", days: String(days), audience, device });
-      const res = await fetch(`${ADMIN_PROXY}?${qs}`, { signal, cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      setData(await res.json());
+      setData(await fetchSummary(100, signal));
       setLoading(false);
     } catch {
       if (signal?.aborted) return;
@@ -301,7 +323,7 @@ export default function AdminVisitorsClient() {
       setError("방문 기록을 불러오지 못했습니다.");
       setLoading(false);
     }
-  }, [days, audience, device]);
+  }, [fetchSummary]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -309,15 +331,39 @@ export default function AdminVisitorsClient() {
     return () => controller.abort();
   }, [load]);
 
+  async function exportCsv() {
+    setExporting(true);
+    setExportNote("");
+    try {
+      const all = await fetchSummary(EXPORT_LIMIT);
+      const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+      download(`aeolab-visits-${days}d-${day}.csv`, sessionsCsv(all.recent, all.action_labels));
+      setExportNote(all.totals.sessions > all.recent.length
+        ? `전체 ${num(all.totals.sessions)}건 중 최근 ${num(all.recent.length)}건만 담았습니다. 기간을 줄여 다시 받으세요.`
+        : `${num(all.recent.length)}건을 내려받았습니다. 내려받은 파일은 90일이 지나면 직접 삭제해 주세요.`);
+    } catch {
+      setExportNote("CSV를 만들지 못했습니다.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const button = "flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-gray-900 md:text-2xl">방문 통계</h1>
-        <button type="button" onClick={() => void load()} disabled={loading}
-          className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50">
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />새로고침
-        </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => void exportCsv()} disabled={exporting || !data?.totals.sessions} className={button}>
+            <Download className="h-4 w-4" />CSV 받기
+          </button>
+          <button type="button" onClick={() => void load()} disabled={loading} className={button}>
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />새로고침
+          </button>
+        </div>
       </div>
+      {exportNote && <p role="status" className="text-sm text-gray-700">{exportNote}</p>}
 
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap">
         <Segment label="기간" options={PERIODS} value={days} onChange={setDays} />
@@ -332,16 +378,7 @@ export default function AdminVisitorsClient() {
 
       {data && (
         <div className={`space-y-4 ${loading ? "opacity-60" : ""}`}>
-          {!data.enabled && (
-            <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-              수집이 꺼져 있습니다 (VISIT_TRACKING_ENABLED=false). 새 방문은 기록되지 않습니다.
-            </p>
-          )}
-          {data.truncated && (
-            <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-              기록이 너무 많아 최근 것만 집계했습니다. 기간을 줄여 주세요.
-            </p>
-          )}
+          <StatusSummary data={data} />
           <p className="text-sm text-gray-600">
             {data.collecting_since
               ? `보관 중인 가장 오래된 기록: ${kst(data.collecting_since)} (한국 시간) · ${data.retention_days}일 뒤 삭제`
@@ -359,15 +396,29 @@ export default function AdminVisitorsClient() {
               sub={data.totals.sessions ? `방문당 ${(data.totals.pageviews / data.totals.sessions).toFixed(1)}` : undefined} />
             <Stat label="한 화면만 보고 나감" value={data.totals.single_page_sessions}
               sub={data.totals.sessions ? `${Math.round((data.totals.single_page_sessions / data.totals.sessions) * 100)}%` : undefined} />
+            <Stat label="의심 접속(방문)" value={data.totals.suspicious_sessions} sub="표시만 하고 통계에는 포함" />
           </div>
+
+          <Funnel data={data} />
+          <Comparison data={data} />
 
           <div className="grid gap-4 md:grid-cols-2">
             <Card title="날짜별 방문자"><DailyChart rows={data.daily} /></Card>
             <Card title="시간대별 방문" note="방문을 시작한 시각 (한국 시간)"><HourChart rows={data.hourly} /></Card>
           </div>
 
-          <Card title="유입 경로" note="오른쪽 항목은 그 화면에 도달한 방문자 수입니다. 체험·가입·결제 완료 수가 아닙니다.">
-            <Sources data={data} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card title="유입 경로" note="방문 횟수 기준"><Sources data={data} /></Card>
+            <Card title="링크 캠페인" note="utm_campaign 을 붙인 링크로 들어온 방문"><BarList rows={data.campaigns} /></Card>
+          </div>
+
+          <LinkBuilder />
+
+          <Card title="한 일" note="화면에서 한 행동(정해진 항목만 기록, 검색어·입력 내용은 저장하지 않음)"><Actions data={data} /></Card>
+
+          <Card title="화면별 조회와 본 시간"
+            note="화면이 보이던 시간만 잽니다. 브라우저가 갑자기 닫히면 빠질 수 있고, 켜 두고 자리를 비운 시간은 포함될 수 있습니다.">
+            <PageTable data={data} />
           </Card>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -376,22 +427,17 @@ export default function AdminVisitorsClient() {
             <Card title="운영체제"><BarList rows={data.os} /></Card>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className={`grid gap-4 ${data.countries.length ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
             <Card title="처음 들어온 화면"><BarList rows={data.entry_pages} /></Card>
             <Card title="마지막으로 본 화면"><BarList rows={data.exit_pages} /></Card>
-            <Card title="국가" note="Cloudflare가 알려준 경우만"><BarList rows={data.countries} /></Card>
+            {data.countries.length > 0 && <Card title="국가" note="확인된 방문만"><BarList rows={data.countries} /></Card>}
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card title="많이 본 화면">
-              <BarList rows={data.pages.map((p) => ({ name: `${p.name} (${num(p.visitors)}명)`, count: p.count }))} />
-            </Card>
-            <Card title="링크 캠페인" note="utm_campaign 을 붙인 링크로 들어온 방문"><BarList rows={data.campaigns} /></Card>
-          </div>
-
-          <Card title="최근 방문" note="최근 100건. 누르면 본 화면을 순서대로 볼 수 있습니다.">
-            <RecentVisits key={`${days}-${audience}-${device}`} rows={data.recent} />
+          <Card title="최근 방문" note="최근 100건. 누르면 화면 이동과 행동을 순서대로 볼 수 있습니다.">
+            <RecentVisits key={`${days}-${audience}-${device}`} rows={data.recent} labels={data.action_labels} />
           </Card>
+
+          <StatusPanel data={data} />
 
           <div className="rounded-xl bg-gray-100 p-4 text-sm leading-relaxed text-gray-700">
             <p className="font-semibold text-gray-900">숫자를 읽을 때</p>
@@ -399,9 +445,11 @@ export default function AdminVisitorsClient() {
               <li>방문자 수는 브라우저 기준 추정치입니다. 같은 사람이 기기·브라우저를 바꾸면 따로 세고, 저장 정보를 지우면 신규로 셉니다.</li>
               <li>방문 1회는 같은 방문자의 화면 이동이 30분 넘게 끊기기 전까지입니다.</li>
               <li>기간 중 한 번이라도 로그인 상태였던 방문자는 로그인 방문자로 셉니다.</li>
-              <li>알려진 봇과 관리자 화면을 연 브라우저는 제외합니다. 관리자가 쓰는 다른 기기·브라우저는 그곳에서 관리자 화면을 한 번 열어야 빠집니다. 모든 봇을 걸러내지는 못합니다.</li>
+              <li>알려진 봇과 관리자 화면을 연 브라우저는 제외합니다. 모든 봇을 걸러내지는 못합니다.</li>
+              <li>&lsquo;의심&rsquo;은 1분 안에 15화면 이상 또는 한 방문에 100화면 이상인 접속입니다. 실측으로 정한 기준이 아니라서 빼지 않고 표시만 합니다.</li>
               <li>카카오톡 등 앱, 주소 직접 입력, 즐겨찾기는 &lsquo;직접·알 수 없음&rsquo;이 될 수 있습니다. 검색어는 수집하지 않습니다.</li>
-              <li>광고·공유 링크 끝에 <code className="break-all">?utm_source=iboss&amp;utm_campaign=post1</code> 처럼 붙이면 어디서 왔는지 정확히 구분됩니다.</li>
+              <li>접속 국가는 현재 확인하지 않습니다. 도메인이 국가 정보를 붙여 주는 중계(Cloudflare 프록시)를 거치지 않고 서버로 바로 연결됩니다.</li>
+              <li>행동 기록은 방문자의 브라우저가 보낸 값이라 빠지거나 조작될 수 있습니다.</li>
             </ul>
           </div>
         </div>

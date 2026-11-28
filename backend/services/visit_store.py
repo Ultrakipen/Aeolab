@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import sqlite3
+import statistics
 import threading
 import time
 from collections import Counter, defaultdict
@@ -24,7 +25,12 @@ _logger = logging.getLogger("aeolab")
 KST = timezone(timedelta(hours=9))
 RETENTION_DAYS = int(os.getenv("VISIT_RETENTION_DAYS", "90"))
 MAX_ROWS_PER_DAY = int(os.getenv("VISIT_MAX_ROWS_PER_DAY", "20000"))
+MAX_EXTRA_ROWS_PER_DAY = int(os.getenv("VISIT_MAX_EXTRA_ROWS_PER_DAY", "40000"))
+BACKUP_KEEP_DAYS = 7
 SESSION_GAP_SECONDS = 30 * 60
+# 행동은 화면 기록(로그인 확인 때문에 늦게 도착할 수 있음)보다 조금 먼저 올 수 있다
+EARLY_EVENT_SECONDS = 120
+MAX_DWELL_SECONDS = 30 * 60
 OWN_HOSTS = {"aeolab.co.kr", "www.aeolab.co.kr"}
 
 _lock = threading.Lock()
@@ -55,6 +61,16 @@ CREATE TABLE IF NOT EXISTS visit_events (
 CREATE INDEX IF NOT EXISTS idx_visit_events_ts ON visit_events(ts);
 CREATE INDEX IF NOT EXISTS idx_visit_events_visitor ON visit_events(visitor_id, ts);
 CREATE TABLE IF NOT EXISTS visitors (visitor_id TEXT PRIMARY KEY, first_ts INTEGER NOT NULL, last_ts INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS visit_actions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, visitor_id TEXT NOT NULL,
+  name TEXT NOT NULL, detail TEXT, path TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_visit_actions_ts ON visit_actions(ts);
+CREATE TABLE IF NOT EXISTS page_times (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, visitor_id TEXT NOT NULL,
+  path TEXT NOT NULL, seconds INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_page_times_ts ON page_times(ts);
 CREATE TABLE IF NOT EXISTS excluded_visitors (visitor_id TEXT PRIMARY KEY, ts INTEGER NOT NULL);
 """
 
@@ -75,7 +91,50 @@ def _connect():
 
 # ── 입력 정리 ────────────────────────────────────────────────────────────
 _UUID_RE = re.compile(r"^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$", re.I)
-_PHONE_RE = re.compile(r"\d[\d\- ]{7,}\d")
+# 한국 전화번호 형식만(0으로 시작·+82·대표번호). 날짜(2026-11-28)·글 번호는 걸리지 않아야 한다
+_PHONE_RE = re.compile(
+    r"(?<!\d)(?:0\d{1,2}[\- .]?\d{3,4}[\- .]?\d{4}|\+?82[\- .]?1\d[\- .]?\d{3,4}[\- .]?\d{4}|1[568]\d{2}[\- .]\d{4})(?!\d)"
+)
+
+# ── 행동 기록 허용 목록 ──────────────────────────────────────────────────
+# 이름: (화면 표시, 함께 저장하는 값 하나의 키). 검색어·입력한 답·식별번호·점수는 받지 않는다.
+# frontend/lib/visit.ts 의 VISIT_ACTIONS 와 같아야 한다(tests/test_visit_stats.py 가 대조)
+ACTIONS: dict[str, tuple[str, str | None]] = {
+    "trial_start": ("체험 시작", "industry"),
+    "trial_complete": ("체험 결과 확인", "category"),
+    "trial_scan_abort": ("체험 진행 중 이탈", "step_index"),
+    "signup_complete": ("가입 신청(인증 메일 발송)", "method"),
+    "subscription_active": ("결제 완료 화면", "plan"),
+    "cta_click": ("무료 체험 버튼 클릭", "location"),
+    "trial_signup_cta_click": ("체험 결과에서 가입 버튼 클릭", "location"),
+    "trial_tab_view": ("체험 결과 탭 보기", "tab"),
+    "trial_board_open": ("체험 결과 상세 열기", "board"),
+    "claim_gate_shown": ("결과 받기 입력창 노출", None),
+    "claim_submitted": ("결과 받기 이메일 제출", None),
+    "claim_success": ("결과 받기 접수", None),
+    "claim_attached": ("체험 결과 계정 연결", None),
+    "plan_recommend_select": ("요금제 추천 선택", "plan"),
+    "plan_recommender_cta_click": ("추천 요금제 버튼 클릭", "plan"),
+    "pricing_anchor_view": ("가격 안내 도달", None),
+    "mobile_floating_cta_click": ("모바일 하단 버튼 클릭", "page"),
+    "kakao_share_click": ("카카오 공유 클릭", None),
+    "calculator_used": ("사장님 계산기 사용", "tool"),
+    "onboarding_action_business_registered": ("사업장 등록", None),
+    "onboarding_action_onboarding_completed": ("시작 설정 완료", None),
+    "scroll_depth": ("첫 화면 스크롤", "percent"),
+    "landing_section_view": ("첫 화면 구역 도달", "section_index"),
+}
+_DETAIL_RE = re.compile(r"^[A-Za-z0-9_\-/]{1,40}$")
+FUNNEL_STEPS = ("trial_start", "trial_complete", "signup_complete", "subscription_active")
+
+
+def clean_detail(value) -> str | None:
+    if isinstance(value, bool) or not isinstance(value, (str, int)):
+        return None
+    text = str(value)
+    if not _DETAIL_RE.match(text) or re.search(r"\d{7,}", text) or _PHONE_RE.search(text) or _UUID_RE.match(text):
+        return None
+    return text
 
 
 def clean_path(raw: str) -> str | None:
@@ -188,26 +247,65 @@ def _day_start(ts: float) -> int:
 def _purge(conn: sqlite3.Connection, now: float) -> None:
     cutoff = int(now) - RETENTION_DAYS * 86400
     conn.execute("DELETE FROM visit_events WHERE ts < ?", (cutoff,))
+    conn.execute("DELETE FROM visit_actions WHERE ts < ?", (cutoff,))
+    conn.execute("DELETE FROM page_times WHERE ts < ?", (cutoff,))
     conn.execute("DELETE FROM visitors WHERE last_ts < ?", (cutoff,))
     conn.execute("DELETE FROM excluded_visitors WHERE ts < ?", (cutoff,))
 
 
-def record(event: dict, now: float | None = None) -> bool:
-    """event: visitor_id, path, ref_host, utm_*, is_entry, logged_in, device, browser, os, country. 저장했으면 True."""
+def _purge_once_a_day(conn: sqlite3.Connection, now: float) -> None:
     global _last_purge_day
+    day = datetime.fromtimestamp(now, KST).strftime("%Y-%m-%d")
+    if _last_purge_day != day:
+        _purge(conn, now)
+        _last_purge_day = day
+
+
+def _blocked(conn: sqlite3.Connection, table: str, cap: int, vid: str, now: float) -> str | None:
+    """table 은 이 모듈이 정한 이름만 넘긴다."""
+    if conn.execute("SELECT 1 FROM excluded_visitors WHERE visitor_id = ?", (vid,)).fetchone():
+        return "excluded"
+    if conn.execute(f"SELECT COUNT(*) FROM {table} WHERE ts >= ?", (_day_start(now),)).fetchone()[0] >= cap:
+        _logger.warning(f"[visits] {table} 하루 저장 상한 {cap}건 도달 — 이후 기록 생략")
+        return "cap"
+    return None
+
+
+def record_action(visitor_id: str, name: str, detail: str | None, path: str, now: float | None = None) -> str:
+    now = time.time() if now is None else now
+    with _lock, _connect() as conn:
+        _purge_once_a_day(conn, now)
+        reason = _blocked(conn, "visit_actions", MAX_EXTRA_ROWS_PER_DAY, visitor_id, now)
+        if reason:
+            return reason
+        conn.execute("INSERT INTO visit_actions (ts, visitor_id, name, detail, path) VALUES (?,?,?,?,?)",
+                     (int(now), visitor_id, name, detail, path))
+    return "saved"
+
+
+def record_time(visitor_id: str, path: str, seconds: int, now: float | None = None) -> str:
+    """화면이 실제로 보이던 시간 한 토막. 한 번에 MAX_DWELL_SECONDS 까지만."""
+    now = time.time() if now is None else now
+    with _lock, _connect() as conn:
+        _purge_once_a_day(conn, now)
+        reason = _blocked(conn, "page_times", MAX_EXTRA_ROWS_PER_DAY, visitor_id, now)
+        if reason:
+            return reason
+        conn.execute("INSERT INTO page_times (ts, visitor_id, path, seconds) VALUES (?,?,?,?)",
+                     (int(now), visitor_id, path, max(1, min(int(seconds), MAX_DWELL_SECONDS))))
+    return "saved"
+
+
+def record(event: dict, now: float | None = None) -> str:
+    """event: visitor_id, path, ref_host, utm_*, is_entry, logged_in, device, browser, os, country.
+    돌려주는 값: saved | excluded | cap"""
     now = time.time() if now is None else now
     vid = event["visitor_id"]
     with _lock, _connect() as conn:
-        day = datetime.fromtimestamp(now, KST).strftime("%Y-%m-%d")
-        if _last_purge_day != day:
-            _purge(conn, now)
-            _last_purge_day = day
-        if conn.execute("SELECT 1 FROM excluded_visitors WHERE visitor_id = ?", (vid,)).fetchone():
-            return False
-        today = conn.execute("SELECT COUNT(*) FROM visit_events WHERE ts >= ?", (_day_start(now),)).fetchone()[0]
-        if today >= MAX_ROWS_PER_DAY:
-            _logger.warning(f"[visits] 하루 저장 상한 {MAX_ROWS_PER_DAY}건 도달 — 이후 기록 생략")
-            return False
+        _purge_once_a_day(conn, now)
+        reason = _blocked(conn, "visit_events", MAX_ROWS_PER_DAY, vid, now)
+        if reason:
+            return reason
         conn.execute(
             "INSERT INTO visit_events (ts, visitor_id, path, ref_host, utm_source, utm_medium, utm_campaign, is_entry,"
             " logged_in, device, browser, os, country) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -220,7 +318,56 @@ def record(event: dict, now: float | None = None) -> bool:
             "ON CONFLICT(visitor_id) DO UPDATE SET last_ts = excluded.last_ts",
             (vid, int(now), int(now)),
         )
-    return True
+    return "saved"
+
+
+def backup(now: float | None = None) -> Path | None:
+    """하루 한 번 같은 서버에 복사본을 만든다(파일 손상·실수 삭제 대비 — 서버 자체를 잃는 경우는 막지 못한다).
+
+    복사본은 BACKUP_KEEP_DAYS 일 뒤 지우므로, 복사본에는 (보관 기간 - 그 일수)보다 오래된 기록을 넣지 않는다.
+    그래야 어떤 기록도 보관 기간(RETENTION_DAYS)을 넘겨 남지 않는다.
+    """
+    now = time.time() if now is None else now
+    if not db_path().exists():
+        return None
+    folder = db_path().parent / "backups"
+    folder.mkdir(parents=True, exist_ok=True)
+    today = datetime.fromtimestamp(now, KST).date()
+    target = folder / f"visits_{today:%Y%m%d}.db"
+    partial = folder / f"{target.name}.partial"
+    partial.unlink(missing_ok=True)
+    cutoff = int(now) - max(RETENTION_DAYS - BACKUP_KEEP_DAYS, 0) * 86400
+    with _lock, _connect() as source:
+        _purge(source, now)
+        source.commit()
+        dest = sqlite3.connect(partial)
+        try:
+            source.backup(dest)
+            with dest:
+                for table in ("visit_events", "visit_actions", "page_times", "excluded_visitors"):
+                    dest.execute(f"DELETE FROM {table} WHERE ts < ?", (cutoff,))
+                dest.execute("DELETE FROM visitors WHERE last_ts < ?", (cutoff,))
+            dest.execute("PRAGMA journal_mode=DELETE")
+            dest.execute("VACUUM")
+        finally:
+            dest.close()
+    partial.replace(target)
+    prune_backups(now)
+    return target
+
+
+def prune_backups(now: float) -> None:
+    folder = db_path().parent / "backups"
+    today = datetime.fromtimestamp(now, KST).date()
+    oldest_allowed = f"visits_{today - timedelta(days=BACKUP_KEEP_DAYS - 1):%Y%m%d}.db"
+    for old in folder.glob("visits_*.db"):
+        if old.name < oldest_allowed:
+            old.unlink(missing_ok=True)
+
+
+def _latest_backup() -> int | None:
+    files = sorted((db_path().parent / "backups").glob("visits_*.db"))
+    return int(files[-1].stat().st_mtime) if files else None
 
 
 def exclude_visitor(visitor_id: str, now: float | None = None) -> None:
@@ -229,6 +376,8 @@ def exclude_visitor(visitor_id: str, now: float | None = None) -> None:
     with _lock, _connect() as conn:
         conn.execute("INSERT OR REPLACE INTO excluded_visitors (visitor_id, ts) VALUES (?,?)", (visitor_id, int(now)))
         conn.execute("DELETE FROM visit_events WHERE visitor_id = ?", (visitor_id,))
+        conn.execute("DELETE FROM visit_actions WHERE visitor_id = ?", (visitor_id,))
+        conn.execute("DELETE FROM page_times WHERE visitor_id = ?", (visitor_id,))
         conn.execute("DELETE FROM visitors WHERE visitor_id = ?", (visitor_id,))
 
 
@@ -265,28 +414,134 @@ def _top(counter: Counter, limit: int = 15) -> list[dict]:
     return [{"name": k, "count": v} for k, v in counter.most_common(limit)]
 
 
+def attach_extras(sessions: list[dict], actions: list[dict], times: list[dict]) -> int:
+    """행동·머문 시간을 같은 방문자의 방문에 붙인다. 어느 방문에도 못 붙인 행동 수를 돌려준다."""
+    by_visitor: dict = defaultdict(list)
+    for s in sessions:
+        s["actions"], s["dwell"] = [], defaultdict(int)
+        by_visitor[s["visitor_id"]].append(s)
+
+    def find(row):
+        # 뒤 방문부터 — 두 방문 경계에 걸리면 나중 방문에 붙인다
+        for s in reversed(by_visitor.get(row["visitor_id"], [])):
+            if s["start"] - EARLY_EVENT_SECONDS <= row["ts"] < s["end"] + SESSION_GAP_SECONDS + MAX_DWELL_SECONDS:
+                return s
+        return None
+
+    unmatched = 0
+    for row in sorted(actions, key=lambda r: (r["ts"], r.get("id", 0))):
+        s = find(row)
+        if s:
+            s["actions"].append({"ts": row["ts"], "name": row["name"], "detail": row["detail"], "path": row["path"]})
+        else:
+            unmatched += 1
+    for row in times:
+        s = find(row)
+        # 그 방문에서 본 화면의 시간만 센다
+        if s and any(p["path"] == row["path"] for p in s["pages"]):
+            s["dwell"][row["path"]] += row["seconds"]
+    return unmatched
+
+
+def suspicious_reason(session: dict) -> str | None:
+    """사람이 하기 어려운 속도·양. 표시만 하고 통계에서 빼지 않는다(기준은 실측 전의 잠정값)."""
+    stamps = [p["ts"] for p in session["pages"]]
+    if len(stamps) >= 100:
+        return "한 방문에 100화면 이상"
+    if any(stamps[i + 14] - stamps[i] <= 60 for i in range(len(stamps) - 14)):
+        return "1분 안에 15화면 이상"
+    return None
+
+
+def _filter(sessions: list[dict], audience: str, device: str) -> list[dict]:
+    if audience in ("member", "guest"):
+        sessions = [s for s in sessions if s["logged_in"] == (audience == "member")]
+    if device != "all":
+        sessions = [s for s in sessions if s["device"] == device]
+    return sessions
+
+
+def _compare_numbers(sessions: list[dict]) -> dict:
+    def visitors_who(name: str) -> int:
+        return len({s["visitor_id"] for s in sessions if any(a["name"] == name for a in s["actions"])})
+
+    return {
+        "visitors": len({s["visitor_id"] for s in sessions}),
+        "member_visitors": len({s["visitor_id"] for s in sessions if s["logged_in"]}),
+        "sessions": len(sessions),
+        "pageviews": sum(len(s["pages"]) for s in sessions),
+        **{name: visitors_who(name) for name in FUNNEL_STEPS},
+    }
+
+
+def _read(conn: sqlite3.Connection, table: str, since: int, until: int | None, limit: int) -> tuple[list[dict], bool]:
+    """table 은 이 모듈이 정한 이름만. 최신순으로 limit 까지 읽고 잘렸는지 알려준다."""
+    sql, args = f"SELECT * FROM {table} WHERE ts >= ?", [since]
+    if until is not None:
+        sql, args = sql + " AND ts < ?", args + [until]
+    fetched = conn.execute(sql + " ORDER BY ts DESC LIMIT ?", args + [limit + 1]).fetchall()
+    return [dict(r) for r in fetched[:limit]], len(fetched) > limit
+
+
+def _load_sessions(conn, since: int, until: int | None, max_rows: int) -> tuple[list[dict], bool, int]:
+    pages, cut_pages = _read(conn, "visit_events", since, until, max_rows)
+    actions, cut_actions = _read(conn, "visit_actions", since, until, max_rows)
+    times, cut_times = _read(conn, "page_times", since, until, max_rows)
+    sessions = build_sessions(sorted(pages, key=lambda r: (r["visitor_id"], r["ts"], r["id"])))
+    unmatched = attach_extras(sessions, actions, times)
+    return sessions, cut_pages or cut_actions or cut_times, unmatched
+
+
+def _health(conn: sqlite3.Connection, now: float) -> dict:
+    today = _day_start(now)
+
+    def one(sql: str, *args):
+        return conn.execute(sql, args).fetchone()[0]
+
+    return {
+        "last_pageview": one("SELECT MAX(ts) FROM visit_events"),
+        "last_action": one("SELECT MAX(ts) FROM visit_actions"),
+        "today_pageviews": one("SELECT COUNT(*) FROM visit_events WHERE ts >= ?", today),
+        "today_actions": one("SELECT COUNT(*) FROM visit_actions WHERE ts >= ?", today),
+        "today_times": one("SELECT COUNT(*) FROM page_times WHERE ts >= ?", today),
+        "page_cap": MAX_ROWS_PER_DAY,
+        "extra_cap": MAX_EXTRA_ROWS_PER_DAY,
+        "excluded_browsers": one("SELECT COUNT(*) FROM excluded_visitors"),
+        "last_backup": _latest_backup(),
+    }
+
+
 def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_limit: int = 100,
               now: float | None = None, max_rows: int = 200_000) -> dict:
     """days=1 이면 오늘(KST 0시부터). audience: all|member|guest (방문 단위), device: all|PC|모바일|태블릿."""
     now = time.time() if now is None else now
     since = _day_start(now) - (days - 1) * 86400
+    # 이전 기간 = 시작과 끝을 같은 길이만큼 앞당긴다(오늘은 '어제 같은 시각까지'와 비교)
+    prev_since, prev_until = since - days * 86400, int(now) - days * 86400
     with _lock, _connect() as conn:
         _purge(conn, now)
     with _connect() as conn:
         conn.row_factory = sqlite3.Row
-        fetched = conn.execute(
-            "SELECT * FROM visit_events WHERE ts >= ? ORDER BY ts DESC LIMIT ?", (since, max_rows + 1)
-        ).fetchall()
-        truncated = len(fetched) > max_rows
-        rows = sorted((dict(r) for r in fetched[:max_rows]), key=lambda r: (r["visitor_id"], r["ts"], r["id"]))
+        sessions, truncated, unmatched = _load_sessions(conn, since, None, max_rows)
         first_seen = dict(conn.execute("SELECT visitor_id, first_ts FROM visitors").fetchall())
         first_event = conn.execute("SELECT MIN(ts) FROM visit_events").fetchone()[0]
+        previous, compare_note = None, None
+        if days * 2 > RETENTION_DAYS:
+            compare_note = f"보관 기간({RETENTION_DAYS}일)이 짧아 이 길이는 비교하지 않습니다."
+        elif first_event is None or first_event > prev_since:
+            # 일부만 모은 기간과 비교하면 늘어난 것처럼 보인다
+            compare_note = "이전 기간 전체의 기록이 아직 없어 비교하지 않습니다."
+        else:
+            prev_sessions, prev_cut, _ = _load_sessions(conn, prev_since, prev_until, max_rows)
+            if prev_cut or truncated:
+                compare_note = "기록이 너무 많아 비교하지 않습니다."
+            else:
+                previous = _compare_numbers(_filter(prev_sessions, audience, device))
+        health = _health(conn, now)
+    health["unmatched_actions"] = unmatched
 
-    sessions = build_sessions(rows)
-    if audience in ("member", "guest"):
-        sessions = [s for s in sessions if s["logged_in"] == (audience == "member")]
-    if device != "all":
-        sessions = [s for s in sessions if s["device"] == device]
+    sessions = _filter(sessions, audience, device)
+    current = _compare_numbers(sessions)
 
     visitors = {s["visitor_id"] for s in sessions}
     member_visitors = {s["visitor_id"] for s in sessions if s["logged_in"]}
@@ -299,36 +554,71 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
     hourly = [0] * 24
     pages: Counter = Counter()
     page_visitors: dict = defaultdict(set)
-    sources: dict = defaultdict(lambda: {"sessions": 0, "visitors": set(), "reach": {k: set() for k, _, _ in REACH_STEPS}})
+    page_visits: Counter = Counter()
+    dwell: dict = defaultdict(list)
+    sources: dict = defaultdict(lambda: {"sessions": 0, "visitors": set()})
+    # 방문자별: 이 기간 첫 방문의 유입 경로, 도달한 화면, 한 행동
+    first_source: dict = {}
+    reached: dict = defaultdict(set)
+    done: dict = defaultdict(set)
+    action_count: Counter = Counter()
+    action_visitors: dict = defaultdict(set)
+    action_details: dict = defaultdict(Counter)
     breakdown = {k: Counter() for k in ("device", "browser", "os", "country", "entry", "exit", "campaign")}
+    suspicious = 0
 
-    for s in sessions:
+    for s in sorted(sessions, key=lambda x: x["start"]):
+        vid = s["visitor_id"]
+        s["suspicious"] = suspicious_reason(s)
+        suspicious += bool(s["suspicious"])
+        first_source.setdefault(vid, s["source"])
         start = datetime.fromtimestamp(s["start"], KST)
         hourly[start.hour] += 1
         d = daily.get(start.strftime("%Y-%m-%d"))
         if d:
             d["sessions"] += 1
             d["pageviews"] += len(s["pages"])
-            d["member" if s["logged_in"] else "guest"].add(s["visitor_id"])
-        src = sources[s["source"]]
-        src["sessions"] += 1
-        src["visitors"].add(s["visitor_id"])
+            d["member" if s["logged_in"] else "guest"].add(vid)
+        sources[s["source"]]["sessions"] += 1
+        sources[s["source"]]["visitors"].add(vid)
         for p in s["pages"]:
             pages[p["path"]] += 1
-            page_visitors[p["path"]].add(s["visitor_id"])
+            page_visitors[p["path"]].add(vid)
+        for path in {p["path"] for p in s["pages"]}:
+            page_visits[path] += 1
+            if s["dwell"].get(path):
+                dwell[path].append(s["dwell"][path])
         for key, _, prefix in REACH_STEPS:
             if any(_under(p["path"], prefix) for p in s["pages"]):
-                src["reach"][key].add(s["visitor_id"])
+                reached[vid].add(key)
+        for a in s["actions"]:
+            done[vid].add(a["name"])
+            action_count[a["name"]] += 1
+            action_visitors[a["name"]].add(vid)
+            if a["detail"] is not None:
+                action_details[a["name"]][a["detail"]] += 1
         for key in ("device", "browser", "os"):
             breakdown[key][s[key]] += 1
-        breakdown["country"][s["country"] or "확인 불가"] += 1
+        if s["country"]:
+            breakdown["country"][s["country"]] += 1
         breakdown["entry"][s["pages"][0]["path"]] += 1
         breakdown["exit"][s["pages"][-1]["path"]] += 1
         if s["utm_campaign"]:
             breakdown["campaign"][s["utm_campaign"]] += 1
 
+    # 유입 경로별 단계: 방문자 1명은 '이 기간에 처음 들어온 경로' 하나에만 센다(각 단계는 따로 센 값)
+    by_first: dict = defaultdict(list)
+    for vid, name in first_source.items():
+        by_first[name].append(vid)
+
+    def stage_counts(ids) -> dict:
+        return {
+            "visitors": len(ids),
+            **{f"reach_{k}": sum(1 for v in ids if k in reached.get(v, ())) for k, _, _ in REACH_STEPS},
+            **{name: sum(1 for v in ids if name in done.get(v, ())) for name in FUNNEL_STEPS},
+        }
+
     recent = sorted(sessions, key=lambda s: s["start"], reverse=True)[:recent_limit]
-    pageviews = sum(len(s["pages"]) for s in sessions)
     return {
         "days": days,
         "since": since,
@@ -336,6 +626,7 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
         "collecting_since": first_event,
         "retention_days": RETENTION_DAYS,
         "truncated": truncated,
+        "health": health,
         "totals": {
             "visitors": len(visitors),
             "member_visitors": len(member_visitors),
@@ -345,19 +636,38 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
             "returning_visitors": len(returning),
             "sessions": len(sessions),
             "member_sessions": sum(1 for s in sessions if s["logged_in"]),
-            "pageviews": pageviews,
+            "pageviews": current["pageviews"],
             "single_page_sessions": sum(1 for s in sessions if len(s["pages"]) == 1),
             "active_now": len({s["visitor_id"] for s in sessions if s["end"] >= now - 300}),
+            "suspicious_sessions": suspicious,
         },
+        "comparison": {"current": current, "previous": previous, "note": compare_note,
+                       "previous_from": prev_since, "previous_to": prev_until},
         "daily": [{**d, "member": len(d["member"]), "guest": len(d["guest"] - d["member"])} for d in daily.values()],
         "hourly": [{"hour": h, "sessions": n} for h, n in enumerate(hourly)],
+        "funnel": {
+            "total": stage_counts(list(first_source)),
+            "by_source": sorted(
+                ({"name": name, **stage_counts(ids)} for name, ids in by_first.items()),
+                key=lambda x: (-x["visitors"], x["name"]),
+            )[:30],
+        },
         "sources": sorted(
-            ({"name": name, "sessions": v["sessions"], "visitors": len(v["visitors"]),
-              "reach": {k: len(ids) for k, ids in v["reach"].items()}} for name, v in sources.items()),
+            ({"name": name, "sessions": v["sessions"], "visitors": len(v["visitors"])} for name, v in sources.items()),
             key=lambda x: (-x["sessions"], x["name"]),
         )[:30],
-        "reach_steps": [{"key": k, "label": label} for k, label, _ in REACH_STEPS],
-        "pages": [{"name": p, "count": n, "visitors": len(page_visitors[p])} for p, n in pages.most_common(30)],
+        "actions": [
+            {"name": name, "label": ACTIONS.get(name, (name, None))[0], "count": n,
+             "visitors": len(action_visitors[name]), "details": _top(action_details[name], 8)}
+            for name, n in action_count.most_common()
+        ],
+        "action_labels": {name: label for name, (label, _) in ACTIONS.items()},
+        "pages": [
+            {"name": p, "count": n, "visitors": len(page_visitors[p]), "visits": page_visits[p],
+             "timed_visits": len(dwell[p]),
+             "median_seconds": round(statistics.median(dwell[p])) if dwell[p] else None}
+            for p, n in pages.most_common(30)
+        ],
         "devices": _top(breakdown["device"]),
         "browsers": _top(breakdown["browser"]),
         "os": _top(breakdown["os"]),
@@ -367,10 +677,11 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
         "campaigns": _top(breakdown["campaign"]),
         "recent": [
             {**{k: s[k] for k in ("start", "end", "logged_in", "source", "ref_host", "utm_medium", "utm_campaign",
-                                  "device", "browser", "os", "country")},
+                                  "device", "browser", "os", "country", "suspicious", "actions")},
              # 화면에는 익명 id 앞 6자리만(같은 방문자의 재방문을 알아보는 용도)
              "visitor": s["visitor_id"][:6], "is_returning": s["visitor_id"] in returning,
-             "page_count": len(s["pages"]), "pages": s["pages"][:50]}
+             "page_count": len(s["pages"]), "pages": s["pages"][:50],
+             "seconds": sum(s["dwell"].values()) or None}
             for s in recent
         ],
     }

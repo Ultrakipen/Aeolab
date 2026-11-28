@@ -418,6 +418,12 @@ def start_scheduler():
         id="ai_usage_rollup", replace_existing=True,
         max_instances=1, misfire_grace_time=3600,
     )
+    # 자체 방문 통계(SQLite) 백업·보관기간 삭제 — 매일 05:40 KST(서버 파일만 다루는 잡, 네이버·DB 접속 없음)
+    scheduler.add_job(
+        visit_stats_backup_job, "cron", hour=5, minute=40,
+        id="visit_stats_backup", replace_existing=True,
+        max_instances=1, misfire_grace_time=3600,
+    )
     scheduler.add_listener(_on_job_error, EVENT_JOB_ERROR)
     scheduler.start()
     logger.info("Scheduler started")
@@ -7892,6 +7898,14 @@ async def ai_usage_rollup_job() -> None:
         _logger.info(f"[ai_usage_rollup] 완료: {summary}")
     except Exception as e:
         _logger.warning(f"[ai_usage_rollup] 실패(다음 실행에서 이어서 처리): {e}")
+
+
+async def visit_stats_backup_job() -> None:
+    """방문 통계 파일 복사본 생성·오래된 복사본 삭제. 실패는 그대로 올려 `_on_job_error`가 운영자에게 알리게 한다."""
+    from services import visit_store
+
+    target = await asyncio.to_thread(visit_store.backup)
+    _logger.info(f"[visit_stats_backup] {'완료: ' + target.name if target else '기록 파일 없음 — 건너뜀'}")
 
 
 async def alert_pipeline_heartbeat_job() -> None:

@@ -26,6 +26,8 @@ def tmp_db(tmp_path, monkeypatch):
     visit_store._last_purge_day = None
     visits._rate.clear()
     visits._auth_memo.clear()
+    visits._stats.clear()
+    visits._last_error.clear()
 
     async def fake_user(authorization):
         token = authorization.removeprefix("Bearer ")
@@ -176,7 +178,11 @@ def test_summary_sessions_totals_and_reach():
     assert (t["new_visitors"], t["returning_visitors"], t["active_now"]) == (1, 1, 2)
     assert s["daily"][-1]["member"] == 1 and s["daily"][-1]["guest"] == 1
     naver = next(x for x in s["sources"] if x["name"] == "네이버 검색")
-    assert naver["sessions"] == 1 and naver["reach"] == {"trial": 1, "pricing": 0, "signup": 0, "dashboard": 0}
+    assert naver["sessions"] == 1
+    # 단계는 방문자의 '처음 들어온 경로' 하나에만 센다 — 두 번째(직접) 방문의 대시보드 도달도 네이버 몫
+    first = next(x for x in s["funnel"]["by_source"] if x["name"] == "네이버 검색")
+    assert (first["visitors"], first["reach_trial"], first["reach_dashboard"]) == (1, 1, 1)
+    assert sum(x["visitors"] for x in s["funnel"]["by_source"]) == s["funnel"]["total"]["visitors"] == 2
     assert [p["path"] for p in s["recent"][-1]["pages"]] == ["/", "/trial"]
     assert s["recent"][0]["visitor"] == VID2[:6] and "visitor_id" not in s["recent"][0]
 

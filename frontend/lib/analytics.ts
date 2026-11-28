@@ -1,3 +1,5 @@
+import { sendVisitAction } from "@/lib/visit";
+
 /**
  * GA4 이벤트 트래킹 헬퍼
  *
@@ -24,6 +26,8 @@ declare global {
 export function trackEvent(name: string, params?: Record<string, unknown>): void {
   if (typeof window === "undefined") return;
   try {
+    // 자체 방문 통계 — 허용 목록에 있는 행동만 우리 서버에도 남긴다(GA4 설치 여부와 무관)
+    sendVisitAction(name, params);
     if (typeof window.gtag === "function") {
       window.gtag("event", name, params ?? {});
     }
