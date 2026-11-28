@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { AdminHeaderNav } from "./AdminHeaderNav";
+import { ExcludeAdminBrowser } from "./ExcludeAdminBrowser";
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
   .split(",")
@@ -19,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <ExcludeAdminBrowser />
       <header className="bg-white border-b border-gray-200">
         <AdminHeaderNav />
       </header>

@@ -76,6 +76,8 @@ scripts/_t
 
 # 네이버 플레이스 접속 회로 차단기 상태(서버 런타임 파일, 2026-10-27)
 backend/data/area_snapshots/
+# 자체 방문 통계 SQLite(서버 런타임 파일)
+backend/data/visits/
 backend/.naver_place_breaker.json
 backend/.naver_place_breaker.json.tmp
 backend/.naver_quota_state.json

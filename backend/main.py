@@ -51,6 +51,7 @@ from routers import messages as messages_router
 from routers import feedback as feedback_router
 from routers import system_status as system_status_router
 from routers import board as board_router
+from routers import visits as visits_router
 from scheduler.jobs import start_scheduler
 from utils.logger import setup_logging
 import logging
@@ -206,6 +207,8 @@ app.include_router(tips_router.router,            tags=["tips"])
 app.include_router(messages_router.router,        tags=["messages"])
 app.include_router(feedback_router.router,        tags=["feedback"])
 app.include_router(system_status_router.router,   tags=["system"])
+app.include_router(visits_router.router,          prefix="/api/visit",     tags=["visit"])
+app.include_router(visits_router.admin_router,    prefix="/admin/visitors", tags=["admin-visitors"])
 
 
 @app.exception_handler(Exception)

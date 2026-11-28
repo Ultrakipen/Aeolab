@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import GA4 from "@/components/analytics/GA4";
 import ReferralTracker from "@/components/analytics/ReferralTracker";
+import VisitTracker from "@/components/analytics/VisitTracker";
 import KakaoSDKLoader from "@/components/common/KakaoSDKLoader";
 import MobileFloatingCTA from "@/components/common/MobileFloatingCTA";
 import SkipToContent from "@/components/common/SkipToContent";
@@ -141,6 +142,7 @@ export default function RootLayout({
         <GA4 />
         <KakaoSDKLoader />
         <ReferralTracker />
+        <VisitTracker />
         {children}
         {/*
          * 모바일 전용 하단 고정 CTA — 내부에서 usePathname 기반으로
