@@ -3956,8 +3956,7 @@ async def check_action_rescans():
         _pending_res = await _db(
             supabase.table("action_completions")
             .select(
-                "id, business_id, keyword, action_type, "
-                "before_score, before_mentioned"
+                "id, business_id, keyword, action_type"
             )
             .lte("rescan_at", now_iso)
             .eq("rescan_done", False)
@@ -4005,19 +4004,8 @@ async def check_action_rescans():
                 from services.change_signal_guard import latest_measured_score
                 after_score = await latest_measured_score(supabase, biz_id)
 
-                before_mentioned = action.get("before_mentioned")
-
-                if before_mentioned is False and after_mentioned:
-                    summary = (
-                        f"'{keyword}' 키워드의 제미나이 추천 표본에 내 가게가 노출되기 시작했습니다 ✓"
-                    )
-                elif before_mentioned and after_mentioned:
-                    summary = "제미나이 추천 표본에서 내 가게 노출이 유지되고 있습니다"
-                else:
-                    summary = (
-                        f"이번 확인({result.get('sample_size')}회 표본)에서는 나타나지 않았습니다. "
-                        "AI 검색 반영에는 시간이 걸리니 조금 더 기다려주세요"
-                    )
+                from services.action_rescan_summary import rescan_summary
+                summary = rescan_summary(query, result.get("sample_size"), result.get("exposure_freq", 0))
 
                 await _db(
                     supabase.table("action_completions").update(
@@ -4032,7 +4020,7 @@ async def check_action_rescans():
 
                 logger.info(
                     f"[action_rescan] 완료 — id={action_id}, "
-                    f"before={before_mentioned}, after={after_mentioned}"
+                    f"after={after_mentioned}"
                 )
                 await _aio.sleep(2)
 

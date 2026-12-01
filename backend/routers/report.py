@@ -3149,7 +3149,7 @@ async def get_place_compare(biz_id: str, background_tasks: BackgroundTasks, user
     # 내 사업장 정보
     biz = (await execute(
         supabase.table("businesses")
-        .select("name, review_count, avg_rating, blog_mention_count, has_faq, has_intro, has_recent_post, naver_place_id")
+        .select("name, review_count, avg_rating, blog_mention_count, has_faq, has_intro, has_recent_post, naver_place_id, review_stats_source")
         .eq("id", biz_id).single()
     )).data
     if not biz:
@@ -3192,161 +3192,20 @@ async def get_place_compare(biz_id: str, background_tasks: BackgroundTasks, user
 
     competitors = (await _comp_task).data or []
 
-    # 비교 항목 정의
-    FIELDS = [
-        {"key": "review_count",    "label": "리뷰 수",       "type": "number", "action": "리뷰를 더 받기 위해 '가이드 → 리뷰 유도 문구'에서 고객용 안내 카드를 인쇄해 카운터에 붙여두세요"},
-        {"key": "avg_rating",      "label": "평균 평점",      "type": "rating", "action": "낮은 평점 리뷰에 키워드 담은 답변을 달면 개선됩니다"},
-        {"key": "has_faq",         "label": "소개글 Q&A",     "type": "bool",   "action": "소개글 하단에 고객 자주 묻는 질문과 답변 3개를 추가하세요"},
-        {"key": "has_intro",       "label": "소개글 등록",    "type": "bool",   "action": "기본정보 탭에 키워드 포함 소개글을 작성하세요"},
-        {"key": "has_recent_post", "label": "최근 소식",      "type": "bool",   "action": "소식 탭에 주 1회 이상 게시물을 올리세요"},
-        {"key": "has_menu",        "label": "메뉴/상품 등록", "type": "bool",   "action": "메뉴 탭에 대표 상품을 최소 3개 이상 등록하세요"},
-        {"key": "photo_count",     "label": "사진 수",        "type": "number", "action": "사진 10장 이상 등록 시 노출 가능성이 높아집니다"},
-        {"key": "blog_mention_count", "label": "블로그 언급 수",  "type": "number", "action": "네이버 블로그에 내 가게를 소개하는 글을 늘려 언급 수를 높이세요"},
-    ]
+    # 값 매핑·판정은 services/place_compare.py — 확인하지 못한 값은 None("확인 전")이고 평균·판정에서 빠진다(2026-12-02)
+    from services.place_compare import build_my_values, build_competitor_values, compare as compare_places
 
-    # 내 데이터 매핑 — sp_auto(Playwright 자동 체크) OR businesses 체크박스 (둘 중 True면 True)
-    # sp_auto가 False negative를 가질 수 있으므로 businesses 테이블 값도 함께 고려
-    _my_review_count = int(biz.get("review_count") or 0)
-    my_data = {
-        "review_count":    _my_review_count,
-        "avg_rating":      float(biz.get("avg_rating")) if (biz.get("avg_rating") and _my_review_count > 0) else None,
-        "has_faq":         bool(sp_auto.get("has_faq")) or bool(biz.get("has_faq")),
-        "has_intro":       bool(sp_auto.get("has_intro")) or bool(biz.get("has_intro")),
-        "has_recent_post": bool(sp_auto.get("has_recent_post")) or bool(biz.get("has_recent_post")),
-        "has_menu":        bool(sp_auto.get("has_menu")),
-        "photo_count":     int(sp_auto.get("photo_count") or 0),
-        "blog_mention_count": int(biz.get("blog_mention_count") or 0),
-    }
-
-    # 경쟁사 데이터 매핑
-    comp_data = []
-    for c in competitors:
-        comp_data.append({
+    my_data = build_my_values(biz, sp_auto)
+    comp_data = [
+        {
             "id": c.get("id", ""),
             "name": c.get("name", ""),
             "synced_at": c.get("detail_synced_at"),
-            "data": {
-                "review_count":    c.get("naver_review_count") or 0,
-                "avg_rating":      float(c.get("naver_avg_rating")) if c.get("naver_avg_rating") else None,
-                "has_faq":         bool(c.get("has_faq")),
-                "has_intro":       bool(c.get("has_intro")),
-                "has_recent_post": bool(c.get("has_recent_post")),
-                "has_menu":        bool(c.get("has_menu")),
-                "photo_count":     c.get("naver_photo_count") or 0,
-                "blog_mention_count": c.get("blog_mention_count") or 0,
-            }
-        })
-
-    # 갭 분석: 경쟁사 중 최선값(표시용) + 평균값(개선필요 판정용) 대비 내 가게 차이
-    # 2026-09-02 변경: needs_action을 "최고 경쟁사" 기준에서 "경쟁사 평균" 기준으로 완화.
-    # 최고 기준만 쓰면 등록 경쟁사 3곳 중 2곳보다 앞서는 항목도 전부 빨간 "개선 필요"로
-    # 뜨는 문제 확인(라이브 QA 재현) — 사장님 입장에서 거의 모든 항목이 경고색이라 우선순위
-    # 판단이 어려워짐. best_competitor_value/name은 "최고 경쟁사가 누구인지" 참고 표시용으로 유지.
-    gaps = []
-    for field in FIELDS:
-        key = field["key"]
-        my_val = my_data.get(key, 0 if field["type"] in ("number", "rating") else False)
-        best_comp_val = None
-        best_comp_name = None
-        comp_num_vals: list[float] = []
-        for c in comp_data:
-            cv = c["data"].get(key, 0 if field["type"] in ("number", "rating") else False)
-            if cv is None:
-                continue
-            if field["type"] in ("number", "rating"):
-                comp_num_vals.append(float(cv))
-            if best_comp_val is None:
-                best_comp_val = cv
-                best_comp_name = c["name"]
-            elif field["type"] in ("number", "rating"):
-                if cv > best_comp_val:
-                    best_comp_val = cv
-                    best_comp_name = c["name"]
-            elif field["type"] == "bool":
-                if cv and not best_comp_val:
-                    best_comp_val = cv
-                    best_comp_name = c["name"]
-
-        needs_action = False
-        if field["type"] in ("number", "rating"):
-            my_num = my_val if my_val is not None else 0
-            avg_num = (sum(comp_num_vals) / len(comp_num_vals)) if comp_num_vals else 0
-            needs_action = my_num < avg_num
-        elif field["type"] == "bool":
-            needs_action = not my_val and bool(best_comp_val)
-
-        gaps.append({
-            "field": key,
-            "label": field["label"],
-            "type": field["type"],
-            "my_value": my_val,
-            "best_competitor_value": best_comp_val,
-            "best_competitor_name": best_comp_name,
-            "needs_action": needs_action,
-            "action": field["action"] if needs_action else None,
-        })
-
-    # 프론트엔드 PlaceCompareTable 형식으로 변환
-    # CompareRow: { field, label, type, mine, competitors: [{name, value, synced}], needs_action }
-    rows = []
-    for field in FIELDS:
-        key = field["key"]
-        mine_val = my_data.get(key)
-        comp_entries = [
-            {
-                "id": c.get("id", ""),
-                "name": c["name"],
-                "value": c["data"].get(key),
-                "synced": c.get("synced_at") is not None,
-            }
-            for c in comp_data
-        ]
-        comp_vals = [e["value"] for e in comp_entries]
-
-        # 업종에 따라 지원되지 않는 항목 자동 제외:
-        # bool: 내 가게 + 경쟁사 전체가 False → 이 업종은 해당 기능 없음 (비교 의미 없음)
-        # rating: 데이터가 없어도 rows에 포함 → 프론트에서 "동기화 필요" 안내 표시
-        if field["type"] == "bool":
-            if not mine_val and all(not v for v in comp_vals):
-                continue
-
-        # needs_action: gap 분석 결과에서 해당 field 찾기
-        gap_entry = next((g for g in gaps if g["field"] == key), None)
-
-        # rating 타입이고 내 가게 + 경쟁사 전체가 None인 경우 → 동기화 필요 힌트 포함
-        if field["type"] == "rating" and mine_val is None and all(v is None for v in comp_vals):
-            rows.append({
-                "field": key,
-                "label": field["label"],
-                "type": field["type"],
-                "mine": None,
-                "competitors": comp_entries,
-                "needs_action": False,
-                "action_hint": "경쟁사 카드에서 '네이버 데이터 동기화' 버튼을 눌러 평점 데이터를 가져오세요.",
-            })
-            continue
-
-        rows.append({
-            "field": key,
-            "label": field["label"],
-            "type": field["type"],
-            "mine": mine_val,
-            "competitors": comp_entries,
-            "needs_action": gap_entry["needs_action"] if gap_entry else False,
-            "action_hint": gap_entry["action"] if gap_entry and gap_entry.get("action") else None,
-        })
-
-    # gaps 필드: 프론트엔드는 hint 키 기대 (action → hint 동기화)
-    gaps_frontend = [
-        {
-            "field": g["field"],
-            "label": g["label"],
-            "needs_action": g["needs_action"],
-            "hint": g.get("action") or "",
+            "data": build_competitor_values(c),
         }
-        for g in gaps
-        if g["needs_action"]
+        for c in competitors
     ]
+    compared = compare_places(my_data, comp_data)
 
     has_competitor_data = len(comp_data) > 0
     synced_at = None
@@ -3355,8 +3214,9 @@ async def get_place_compare(biz_id: str, background_tasks: BackgroundTasks, user
         synced_at = max(synced_times) if synced_times else None
 
     result = {
-        "rows": rows,
-        "gaps": gaps_frontend,
+        "rows": compared["rows"],
+        "gaps": compared["gaps"],
+        "strengths": compared["strengths"],
         "has_competitor_data": has_competitor_data,
         "synced_at": synced_at,
         # 하위호환 필드 (기존 API 사용자)

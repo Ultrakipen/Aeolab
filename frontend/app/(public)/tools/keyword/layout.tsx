@@ -3,9 +3,9 @@ import { pageOpenGraph } from "@/lib/seoMeta";
 
 export const metadata: Metadata = {
   title: "무료 키워드 생성기 | AEOlab",
-  description: "가게 이름과 업종만 입력하면 AI가 키워드 5개를 추천합니다. 네이버·ChatGPT 검색 노출에 맞는 키워드를 즉시 확인하세요.",
+  description: "무료 회원가입 후 가게 이름과 업종을 입력하면 AI가 검색에 쓸 키워드를 추천합니다.",
   alternates: { canonical: "/tools/keyword" },
-  openGraph: pageOpenGraph({ title: "무료 키워드 생성기 | AEOlab", description: "가게 이름과 업종만 입력하면 AI가 키워드 5개를 추천합니다. 네이버·ChatGPT 검색 노출에 맞는 키워드를 즉시 확인하세요.", path: "/tools/keyword" }),
+  openGraph: pageOpenGraph({ title: "무료 키워드 생성기 | AEOlab", description: "무료 회원가입 후 가게 이름과 업종을 입력하면 AI가 검색에 쓸 키워드를 추천합니다.", path: "/tools/keyword" }),
 };
 
 export default function KeywordToolLayout({ children }: { children: React.ReactNode }) {

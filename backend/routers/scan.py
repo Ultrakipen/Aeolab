@@ -1477,6 +1477,8 @@ async def trial_scan(req: TrialScanRequest, request: Request, bg: BackgroundTask
     return {
         # v3.6: trial_id (claim 깔때기에서 사용)
         "trial_id": trial_id,
+        # 측정 시각(UTC) — 결과는 브라우저에 저장됐다가 다시 보일 수 있어 화면에 "언제 잰 값인지"를 보여 준다(2026-12-02)
+        "measured_at": datetime.now(timezone.utc).isoformat(),
         # v3.0 핵심 필드 (프론트엔드 trial/page.tsx에서 직접 참조)
         "track1_score": score.get("track1_score"),
         "track2_score": score.get("track2_score"),

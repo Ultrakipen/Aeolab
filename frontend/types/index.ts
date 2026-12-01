@@ -341,6 +341,8 @@ export interface TrialChatgptGroup {
 }
 
 export interface TrialScanResult {
+  /** 측정 시각(UTC ISO). 이 필드가 생기기 전에 저장된 결과에는 없다 */
+  measured_at?: string | null;
   /** 동네·역 이름으로 물은 ChatGPT 결과 (입력이 없거나 실패하면 null) */
   chatgpt_neighborhood?: TrialChatgptGroup | null;
   score: {

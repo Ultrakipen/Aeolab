@@ -141,7 +141,7 @@ def test_rescan_stores_after_score_when_measured(monkeypatch):
 def test_rescan_unmeasured_latest_scan_keeps_the_gemini_result_but_not_the_score(monkeypatch):
     (upd,) = _run_rescan(monkeypatch, None)
     assert upd["after_score"] is None                                   # 척도가 다른 점수는 '후' 끝점으로 저장하지 않는다
-    assert upd["after_mentioned"] is True and upd["rescan_done"] is True and "노출" in upd["result_summary"]
+    assert upd["after_mentioned"] is True and upd["rescan_done"] is True and "나왔습니다" in upd["result_summary"]
 
 
 # ═══ delivery_30day_rescan_job ══════════════════════════════════════════════════

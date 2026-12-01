@@ -15,7 +15,6 @@ import PricingAnchorTracker from "@/components/analytics/PricingAnchorTracker";
 import FAQSection from "@/components/landing/FAQSection";
 import Testimonials from "@/components/landing/Testimonials";
 import AgencyServiceSection from "@/components/landing/AgencyServiceSection";
-import InlineKeywordWidget from "@/components/landing/InlineKeywordWidget";
 import { HowAeolabIntegrated } from "@/components/landing/HowAeolabIntegrated";
 import { MobileAccordion } from "@/components/landing/MobileAccordion";
 import { LandingHeaderNav } from "./LandingHeaderNav";
@@ -931,9 +930,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── 1-B. INLINE KEYWORD WIDGET — 가입 없이 즉시 체험 ── */}
-      <InlineKeywordWidget />
-
       {/* ── 5. HOW AEOLAB — 대시보드 스크롤 연동 (#FFFFFF) ── */}
       <div className="px-4 py-3 md:p-0">
         <div className="max-w-[1020px] mx-auto">
@@ -1113,8 +1109,8 @@ export default function LandingPage() {
       </div>
 
       {/* ── 1-C. AD COST CALCULATOR SECTION ──
-            (구 8-B FreeToolsSection 삭제 — 키워드 생성기는 위 InlineKeywordWidget과,
-             광고비 계산기는 바로 아래 이 섹션과 완전 중복이라 2026-07-26 제거) ── */}
+            (구 8-B FreeToolsSection 삭제 2026-07-26. "무료·가입 불필요" 키워드 위젯은 서버가 로그인을 요구해
+             동작하지 않아 2026-12-02 제거 — 키워드 추천은 /tools/keyword(무료 회원)) ── */}
       <section className="px-4 py-8 md:py-12" style={{ background: "#F8FAFC", borderBottom: "1px solid #E2E8F0" }}>
         <div className="max-w-[1020px] mx-auto">
           <div className="bg-white rounded-xl border border-blue-100 shadow-sm p-5 md:p-7 flex flex-col md:flex-row items-center md:items-start gap-5 md:gap-8">

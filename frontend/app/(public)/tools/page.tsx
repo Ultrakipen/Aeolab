@@ -68,7 +68,7 @@ const TOOLS = [
     href: "/tools/keyword",
     theme: "keyword",
     title: "무료 키워드 생성기",
-    desc: "가게 이름과 업종만 넣으면 검색에 맞는 키워드 5개를 추천해요.",
+    desc: "무료 회원가입 후 가게 이름과 업종을 넣으면 검색에 쓸 키워드를 추천해요.",
   },
 ];
 
@@ -84,11 +84,11 @@ export default function ToolsHubPage() {
         <div className="mx-auto max-w-5xl px-4 py-8 md:px-6 md:py-12">
           <h1 className="mb-3 break-keep text-2xl font-bold text-gray-900 md:text-3xl">사장님 계산기</h1>
           <p className="max-w-2xl break-keep text-sm leading-relaxed text-gray-600 md:text-base">
-            가게를 하면서 자주 계산하게 되는 것들을 모았어요. 로그인 없이 무료이고, 입력한 값은 저장하지 않아요. 법으로 정해진 기준값은
+            가게를 하면서 자주 계산하게 되는 것들을 모았어요. 계산기는 로그인 없이 무료이고, 입력한 값은 저장하지 않아요(키워드 생성기는 무료 회원가입 후 이용). 법으로 정해진 기준값은
             출처와 확인일을 함께 보여 드립니다.
           </p>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {["로그인 없이 무료", "입력값 저장 안 함", "기준값 출처·확인일 표시"].map((t) => (
+            {["계산기는 로그인 없이 무료", "입력값 저장 안 함", "기준값 출처·확인일 표시"].map((t) => (
               <li
                 key={t}
                 className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-white px-3 py-1.5 text-sm font-medium text-blue-800"

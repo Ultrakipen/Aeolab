@@ -20,6 +20,7 @@ interface PlaceCompareData {
   rows: CompareRow[];
   gaps: Array<{ field: string; label: string; needs_action: boolean; hint: string }>;
   synced_at?: string;
+  strengths?: Array<{ field: string; label: string; type: CompareRow["type"]; compared: number; total: number }>;
   has_competitor_data: boolean;
   mine_name?: string;
   sp_auto_syncing?: boolean;
@@ -31,15 +32,18 @@ interface Props {
   authToken: string | null;
 }
 
+// 확인하지 못한 값(null)은 0·✗ 가 아니라 "확인 전"으로 보여 준다
+const UNKNOWN = <span className="text-gray-600 text-sm whitespace-nowrap">확인 전</span>;
+
 function BoolCell({ value }: { value: boolean | null }) {
-  if (value === null) return <span className="text-gray-300 text-sm">-</span>;
+  if (value === null) return UNKNOWN;
   return value
     ? <CheckCircle2 className="w-5 h-5 text-green-700 mx-auto" />
     : <XCircle className="w-5 h-5 text-red-400 mx-auto" />;
 }
 
 function NumberCell({ value, isWeak }: { value: number | null; isWeak: boolean }) {
-  if (value === null) return <span className="text-gray-300 text-sm">-</span>;
+  if (value === null) return UNKNOWN;
   return (
     <span className={`font-semibold text-sm ${isWeak ? "text-red-700" : "text-gray-800"}`}>
       {value.toLocaleString()}
@@ -50,7 +54,7 @@ function NumberCell({ value, isWeak }: { value: number | null; isWeak: boolean }
 function RatingCell({ value, synced, isWeak, noDataText }: { value: number | null; synced?: boolean; isWeak: boolean; noDataText?: string }) {
   if (value === null) {
     if (noDataText) return <span className="text-gray-600 text-sm">{noDataText}</span>;
-    if (synced) return <span className="text-gray-600 text-sm">별점 없음</span>;
+    if (synced) return UNKNOWN;
     return <span className="text-amber-700 text-sm font-medium">동기화 필요</span>;
   }
   return (
@@ -217,6 +221,25 @@ export function PlaceCompareTable({ bizId, currentPlan, authToken: initialToken 
         </div>
       )}
 
+      {/* 내 가게가 앞선 항목 — 확인된 경쟁사 값끼리만 비교한 결과 */}
+      {data && data.has_competitor_data && (data.strengths?.length ?? 0) > 0 && (
+        <div className="px-4 md:px-6 py-4 border-b border-emerald-100 bg-emerald-50">
+          <h3 className="text-sm font-bold text-emerald-800 mb-2">내 가게가 앞선 항목</h3>
+          <ul className="flex flex-col gap-1.5 md:flex-row md:flex-wrap md:gap-2">
+            {data.strengths!.map((s) => (
+              <li key={s.field} className="inline-flex items-start gap-1.5 text-sm text-emerald-900 md:rounded-lg md:border md:border-emerald-200 md:bg-white md:px-3 md:py-1.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-green-700" aria-hidden="true" />
+                <span className="break-keep">
+                  <span className="font-semibold">{s.label}</span>{" "}
+                  {s.type === "bool" ? "— 내 가게에는 있고, 일부 경쟁사에서는 확인되지 않았어요" : "— 확인된 경쟁사 평균보다 높아요"}
+                  <span className="text-emerald-800"> (경쟁사 {s.total}곳 중 {s.compared}곳과 비교)</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* 비교 테이블 */}
       {data && data.has_competitor_data && data.rows.length > 0 && (() => {
         const ALL_COMPS = data.rows[0]?.competitors ?? [];
@@ -288,7 +311,7 @@ export function PlaceCompareTable({ bizId, currentPlan, authToken: initialToken 
                       <td className="px-4 py-3 text-center bg-blue-50/30">
                         {isBlogRow ? (
                           <span className={`font-semibold text-sm ${isWeak ? "text-red-700" : "text-gray-800"}`}>
-                            {row.mine !== null ? `${(row.mine as number).toLocaleString()}건` : "-"}
+                            {row.mine !== null ? `${(row.mine as number).toLocaleString()}건` : "확인 전"}
                           </span>
                         ) : row.type === "bool" ? (
                           <div className="flex justify-center"><BoolCell value={row.mine as boolean | null} /></div>
@@ -304,7 +327,7 @@ export function PlaceCompareTable({ bizId, currentPlan, authToken: initialToken 
                         <td key={c.name} className="px-4 py-3 text-center">
                           {isBlogRow ? (
                             <span className="font-semibold text-sm text-gray-800">
-                              {c.value !== null ? `${(c.value as number).toLocaleString()}건` : "-"}
+                              {c.value !== null ? `${(c.value as number).toLocaleString()}건` : "확인 전"}
                             </span>
                           ) : row.type === "bool" ? (
                             <div className="flex justify-center"><BoolCell value={c.value as boolean | null} /></div>
@@ -325,6 +348,9 @@ export function PlaceCompareTable({ bizId, currentPlan, authToken: initialToken 
             <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent md:hidden" />
           </div>
           <p className="md:hidden text-center text-sm text-gray-600 py-1.5">← 좌우로 스와이프하세요</p>
+          <p className="px-4 md:px-6 py-2 text-sm text-gray-600 break-keep">
+            &lsquo;확인 전&rsquo;은 아직 가져오지 못한 값이에요. 없다는 뜻이 아니며, 평균과 &lsquo;개선 필요&rsquo; 판단에서 뺐어요.
+          </p>
 
             {/* 블로그 언급 수 데이터 출처 안내 */}
             {data.rows.some((r) => r.field === "blog_mention_count") && (

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { trackEvent } from "@/lib/analytics"
+import { ChecklistNextStep } from "@/components/common/ChecklistNextStep"
 
 interface ChecklistItem {
   id: string
@@ -105,6 +106,8 @@ export function ActionChecklist({ storageKey, items, category }: Props) {
           </span>
         </button>
       ))}
+
+      <ChecklistNextStep items={items} checked={checked} />
 
       {doneCount === items.length && (
         <div className="mt-3 rounded-xl bg-green-50 border border-green-200 px-4 py-3">

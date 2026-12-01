@@ -86,7 +86,7 @@ export default function ActionResultCard({ actions }: Props) {
                     ) : (
                       <p className="text-sm font-semibold text-amber-700 flex items-center gap-1">
                         <AlertCircle className="w-4 h-4 shrink-0" />
-                        이번 확인에서는 아직 나타나지 않았습니다 (반영에 시간이 걸릴 수 있어요)
+                        이번 확인 표본에서는 내 가게가 나타나지 않았습니다
                       </p>
                     )}
                     {a.result_summary && (

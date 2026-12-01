@@ -415,6 +415,16 @@ const CATEGORY_BENCHMARKS: Record<string, { avg: number; top30: number }> = {
 };
 
 // ── 컴포넌트 본체 ─────────────────────────────────────────────────────
+/** 측정 시각을 한국 시각 문구로. 값이 없거나 날짜가 아니면 null(지어내지 않는다) */
+function formatMeasuredAt(iso?: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
+  }).format(d);
+}
+
 export default function TrialResultStep(props: TrialResultProps) {
   const {
     result,
@@ -1216,6 +1226,14 @@ export default function TrialResultStep(props: TrialResultProps) {
             goPlan();
           }}
         />
+
+        {/* ── 측정 시각 — 저장된 결과를 다시 열어도 언제 잰 값인지 보이게. 값이 없거나 읽을 수 없으면 표시하지 않는다 ── */}
+        {formatMeasuredAt(result.measured_at) && (
+          <p className="text-sm text-gray-600 mb-2 break-keep">
+            측정 시각: <span className="font-semibold text-gray-800">{formatMeasuredAt(result.measured_at)}</span> (한국 시각) · 측정
+            시점·기기·로그인 상태에 따라 결과가 달라질 수 있어요
+          </p>
+        )}
 
         {/* ── 결과 구역 탭 (한눈에 / 경쟁 비교 / 네이버 현황 / AI 검색 / 할 일·로드맵) ── */}
         <ResultTabs active={tab} onChange={changeTab} />
