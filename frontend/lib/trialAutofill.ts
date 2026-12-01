@@ -114,3 +114,28 @@ export function neighborhoodSuggestion(title?: string, roadAddress?: string, jib
   }
   return neighborhoodFromJibun(jibunAddress);
 }
+
+// ── 첫 화면에서 고른 가게를 체험 화면으로 넘기기 ─────────────────────────
+// 주소창에는 이름·지역만 실리므로 후보 전체(주소·업종·좌표)는 이 브라우저의 탭 저장소로 넘긴다.
+// 넘기지 못하면 체험 화면은 긴 입력 화면에서 같은 가게를 다시 고르게 한다.
+const HANDOFF_KEY = "aeolab_trial_candidate";
+const HANDOFF_TTL_MS = 10 * 60 * 1000;
+
+export function saveHandoffCandidate(candidate: object): void {
+  try {
+    window.sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({ candidate, at: Date.now() }));
+  } catch {
+    // 저장소를 쓸 수 없으면 기존 흐름
+  }
+}
+
+/** 주소의 가게 이름과 같은 후보만, 10분 안에서만 돌려준다(예전에 고른 가게가 섞이지 않게). */
+export function loadHandoffCandidate<T extends { title: string }>(businessName: string): T | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(HANDOFF_KEY) || "null");
+    if (!saved || Date.now() - saved.at > HANDOFF_TTL_MS) return null;
+    return saved.candidate?.title === businessName ? (saved.candidate as T) : null;
+  } catch {
+    return null;
+  }
+}

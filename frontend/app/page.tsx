@@ -330,6 +330,9 @@ export default function LandingPage() {
                 <p className="text-sm md:text-base break-keep mb-1" style={{ color: "rgba(255,255,255,0.96)" }}>
                   네이버 발표: 플레이스 AI 브리핑 적용 업체의 클릭률이 늘었습니다
                 </p>
+                <p className="text-sm font-semibold break-keep" style={{ color: "rgba(255,255,255,0.96)" }}>
+                  같은 발표: 플레이스 체류시간 +10.4% · 예약·주문 +8% (AEOlab 이용 효과가 아닙니다)
+                </p>
                 <p className="text-sm mt-3" style={{ color: "rgba(255,255,255,0.92)" }}>
                   네이버 2025년 8월 공식 발표 · 플레이스 AI 브리핑 적용 업체 · 도입 전후 비교
                 </p>

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { ArrowRight } from "lucide-react";
 import { mapNaverCategory } from "@/lib/categories";
 import { trackTrialInput } from "@/lib/analytics";
-import { shortRegionFromAddress } from "@/lib/trialAutofill";
+import { shortRegionFromAddress, saveHandoffCandidate } from "@/lib/trialAutofill";
 import { GEMINI_MEASUREMENT_LIVE as GEMINI_LIVE, SHOW_TRIAL_COUNTER } from "@/lib/featureFlags";
 
 interface Candidate {
@@ -67,6 +67,8 @@ export default function HeroSection() {
 
   const handleCandidateSelect = (c: Candidate) => {
     trackTrialInput("home/selected");
+    // 체험 화면이 같은 가게를 다시 묻지 않고 바로 확인 화면을 열 수 있게 넘긴다
+    saveHandoffCandidate(c);
     const params = new URLSearchParams();
     params.set("business_name", c.title);
     if (c.naver_place_id) params.set("naver_place_id", c.naver_place_id);

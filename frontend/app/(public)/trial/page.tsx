@@ -11,7 +11,7 @@ import { mapNaverCategory, FLAT_CATEGORY_MAP } from "@/lib/categories";
 import { getBriefingEligibility } from "@/lib/userGroup";
 import { useBriefingCategories } from "@/lib/useBriefingCategories";
 import { parseNaverPlaceUrl } from "@/lib/naverPlaceUrl";
-import { shortRegionFromAddress, keywordFromNaverCategory, neighborhoodSuggestion } from "@/lib/trialAutofill";
+import { shortRegionFromAddress, keywordFromNaverCategory, neighborhoodSuggestion, loadHandoffCandidate } from "@/lib/trialAutofill";
 import { getSafeSession } from "@/lib/supabase/client";
 import type {
   TrialScanResult,
@@ -278,6 +278,18 @@ export default function TrialPage() {
     if (paramNeighborhood) {
       urlNeighborhoodRef.current = paramNeighborhood.trim().slice(0, 20);
       setNeighborhood(urlNeighborhoodRef.current);
+    }
+
+    // 첫 화면에서 가게를 골라 온 경우: 여기서 고른 것과 같은 확인 화면으로 바로 간다
+    const handoff = paramName ? loadHandoffCandidate<TrialBusinessCandidate>(paramName) : null;
+    if (handoff) {
+      setForm((prev) => ({ ...prev, region: paramRegion || prev.region }));
+      // 동네 이름은 주소에서 찾은 값, 없으면 첫 화면에 입력한 값(지역 이름에 이미 들어 있으면 생략)
+      const typed = urlNeighborhoodRef.current;
+      const region = shortRegionFromAddress(handoff.address) || paramRegion || "";
+      applyCandidate(handoff, typed && !region.includes(typed) ? typed : "");
+      trackTrialInput("trial/prefilled");
+      return;
     }
 
     // naver_place_id 있으면: 이름/지역 채우고 info 단계로 바로 이동
@@ -557,6 +569,11 @@ export default function TrialPage() {
   // ── 빠른 경로 핸들러 ────────────────────────────────────────────────
   const handleFindSelect = (c: TrialBusinessCandidate) => {
     trackTrialInput("trial/selected");
+    applyCandidate(c);
+  };
+
+  /** 고른 가게로 업종·지역·검색어를 채우고 확인 화면을 연다. */
+  const applyCandidate = (c: TrialBusinessCandidate, fallbackNeighborhood = "") => {
     const mapped = mapNaverCategory(c.category);
     const label = FLAT_CATEGORY_MAP[mapped]?.label || "";
     const kw = keywordFromNaverCategory(c.category, mapped === "other" ? "" : label);
@@ -576,9 +593,9 @@ export default function TrialPage() {
     setHasIntro(undefined);
     setHasRecentPost(undefined);
     setHasFaq(undefined);
-    const nb = neighborhoodSuggestion(c.title, c.address, c.jibun_address);
-    setNeighborhood(nb);
-    setNeighborhoodAuto(nb);
+    const suggested = neighborhoodSuggestion(c.title, c.address, c.jibun_address);
+    setNeighborhood(suggested || fallbackNeighborhood);
+    setNeighborhoodAuto(suggested);
     setConfirmCandidate(c);
     setFastPath(true);
     setError("");
