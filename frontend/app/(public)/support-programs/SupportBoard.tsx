@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { ExternalLink } from "lucide-react";
+import ContentTrialCTA from "@/components/common/ContentTrialCTA";
 import { useClientValue } from "@/lib/useClientValue";
 import {
   REGION_OPTIONS,
@@ -314,8 +315,16 @@ export default function SupportBoard({ support, events }: { support: SupportItem
               </div>
             ) : (
               <ul className="space-y-3">
-                {supportList.slice(0, shown).map((it) => (
-                  <SupportCard key={it.id} it={it} today={today} />
+                {supportList.slice(0, shown).map((it, i) => (
+                  <Fragment key={it.id}>
+                    <SupportCard it={it} today={today} />
+                    {/* 목록 중간에 한 번만(공고가 5건보다 적으면 마지막 뒤) */}
+                    {i === Math.min(4, supportList.length - 1) ? (
+                      <li>
+                        <ContentTrialCTA location="support_list" />
+                      </li>
+                    ) : null}
+                  </Fragment>
                 ))}
               </ul>
             )}

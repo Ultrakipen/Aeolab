@@ -32,6 +32,8 @@ export const VISIT_ACTIONS: Record<string, string | null> = {
   calculator_used: "tool",
   onboarding_action_business_registered: null,
   onboarding_action_onboarding_completed: null,
+  trial_input_step: "step",
+  trial_link_click: "from",
   scroll_depth: "percent",
   landing_section_view: "section_index",
 };

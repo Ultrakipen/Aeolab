@@ -192,3 +192,48 @@ def test_export_limit_is_bounded():
 def test_backup_job_is_scheduled():
     source = (Path(__file__).resolve().parent.parent / "scheduler" / "jobs.py").read_text(encoding="utf-8")
     assert re.search(r'visit_stats_backup_job, "cron", hour=5, minute=40,\s*\n\s*id="visit_stats_backup"', source)
+
+
+def test_chatgpt_utm_is_chatgpt_not_our_link():
+    f = visit_store.classify_source
+    assert f(None, "chatgpt.com") == "ChatGPT"
+    assert f(None, "ChatGPT.com") == "ChatGPT"
+    assert f(None, "kakao_share") == "링크표시: kakao_share"
+
+
+def _visit(n, at, path="/help", ref=None):
+    visit_store.record(event(vid=f"burst-visitor-{n:04d}", path=path, ref=ref), now=at)
+
+
+def test_burst_of_silent_new_direct_visitors_is_flagged_and_can_be_excluded():
+    # 몰린 4명(묶음) + 반응(본 시간)이 있는 1명 + 같은 시간대 검색 유입 1명
+    for i in range(4):
+        _visit(i, NOW - 4000 + i * 20, path=f"/guide/{i}")
+    _visit(10, NOW - 3990)
+    visit_store.record_time("burst-visitor-0010", "/help", 12, now=NOW - 3970)
+    _visit(11, NOW - 3980, ref="www.google.com")
+    s = visit_store.summarize(days=1, now=NOW)
+    assert (s["totals"]["suspicious_sessions"], s["totals"]["sessions"]) == (4, 6)
+    kept = visit_store.summarize(days=1, now=NOW, exclude_suspicious=True)
+    assert (kept["totals"]["sessions"], kept["totals"]["suspicious_sessions"], kept["totals"]["suspicious_excluded"]) == (2, 4, True)
+
+
+@pytest.mark.parametrize("count,gap", [(3, 20), (4, 120)])
+def test_few_or_spread_out_direct_visits_are_not_flagged(count, gap):
+    for i in range(count):
+        _visit(i, NOW - 4000 + i * gap)
+    assert visit_store.summarize(days=1, now=NOW)["totals"]["suspicious_sessions"] == 0
+
+
+def test_recent_visits_wait_for_time_records_before_judging():
+    for i in range(4):
+        _visit(i, NOW - 200 + i * 10)
+    assert visit_store.summarize(days=1, now=NOW)["totals"]["suspicious_sessions"] == 0
+
+
+def test_new_funnel_actions_keep_their_step():
+    c = client()
+    send(c, kind="action", name="trial_input_step", detail="home/results", path="/")
+    send(c, kind="action", name="trial_link_click", detail="body/tools", path="/tools/vat")
+    assert [(r["name"], r["detail"]) for r in table("visit_actions")] == [
+        ("trial_input_step", "home/results"), ("trial_link_click", "body/tools")]

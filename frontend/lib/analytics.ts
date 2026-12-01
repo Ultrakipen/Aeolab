@@ -68,6 +68,15 @@ export function trackTrialStart(industry?: string): void {
 }
 
 /**
+ * 체험을 시작하기 전 입력 단계 — step: '화면/단계'(home/typed, trial/empty 등). 단계마다 세션당 1회.
+ * 검색어·가게 이름은 보내지 않는다(어느 단계까지 갔는지만).
+ */
+export function trackTrialInput(step: string): void {
+  if (!claimSessionFlag(`trial_input_${step}`)) return;
+  trackEvent("trial_input_step", { step });
+}
+
+/**
  * 플랜 추천 라디오 선택 → 추천 플랜 표시
  */
 export function trackPlanRecommend(plan: string): void {

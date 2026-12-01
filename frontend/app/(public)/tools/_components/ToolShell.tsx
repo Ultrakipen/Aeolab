@@ -2,6 +2,7 @@ import SiteHeader from "@/components/common/SiteHeader";
 import Link from "next/link";
 import { SiteFooter } from "@/components/common/SiteFooter";
 import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
+import ContentTrialCTA from "@/components/common/ContentTrialCTA";
 import RelatedTools from "./RelatedTools";
 import MobileResultBar from "./MobileResultBar";
 import { themeForPath, themeVars } from "./toolTheme";
@@ -76,6 +77,8 @@ export default function ToolShell({
 
       <div className="mx-auto max-w-5xl space-y-5 px-4 py-8 md:px-6">
         {children}
+
+        <ContentTrialCTA location={`tool/${path.split("/").pop()}`} />
 
         <RelatedTools />
 

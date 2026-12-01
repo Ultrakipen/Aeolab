@@ -6,7 +6,7 @@ import Link from "next/link";
 import { SiteFooter } from "@/components/common/SiteFooter";
 import { AuthNavControlClient } from "@/components/common/AuthNavControlClient";
 import { trialScan, searchTrialBusiness, ApiError } from "@/lib/api";
-import { trackTrialStart } from "@/lib/analytics";
+import { trackTrialStart, trackTrialInput } from "@/lib/analytics";
 import { mapNaverCategory, FLAT_CATEGORY_MAP } from "@/lib/categories";
 import { getBriefingEligibility } from "@/lib/userGroup";
 import { useBriefingCategories } from "@/lib/useBriefingCategories";
@@ -294,6 +294,7 @@ export default function TrialPage() {
       // 걸린다 — 업종 한글명으로 최소 기본값을 채워둔다 (2026-07-20 발견 버그 수정).
       setPrimaryKeyword(FLAT_CATEGORY_MAP[effectiveCategory]?.label || effectiveCategory);
       setStep("info");
+      trackTrialInput("trial/prefilled");
       return;
     }
 
@@ -307,6 +308,7 @@ export default function TrialPage() {
         }));
         setPrimaryKeyword(FLAT_CATEGORY_MAP[paramCategory]?.label || paramCategory);
         setStep("info");
+        trackTrialInput("trial/prefilled");
       } else {
         setStep("tags");
       }
@@ -384,9 +386,18 @@ export default function TrialPage() {
       setFindLoading(true);
       try {
         const data = await searchTrialBusiness(q);
-        if (!cancelled) setFindResults((data.results || []).slice(0, 5));
+        if (!cancelled) {
+          setFindResults((data.results || []).slice(0, 5));
+          // 동네만 입력한 중간 검색은 세지 않는다
+          if (findParts.name || !findParts.area) {
+            trackTrialInput((data.results || []).length ? "trial/results" : "trial/empty");
+          }
+        }
       } catch {
-        if (!cancelled) setFindResults([]);
+        if (!cancelled) {
+          setFindResults([]);
+          trackTrialInput("trial/error");
+        }
       } finally {
         if (!cancelled) {
           setFindLoading(false);
@@ -545,6 +556,7 @@ export default function TrialPage() {
 
   // ── 빠른 경로 핸들러 ────────────────────────────────────────────────
   const handleFindSelect = (c: TrialBusinessCandidate) => {
+    trackTrialInput("trial/selected");
     const mapped = mapNaverCategory(c.category);
     const label = FLAT_CATEGORY_MAP[mapped]?.label || "";
     const kw = keywordFromNaverCategory(c.category, mapped === "other" ? "" : label);
@@ -575,6 +587,7 @@ export default function TrialPage() {
   };
 
   const handleManual = (kind: ManualKind) => {
+    trackTrialInput("trial/manual");
     setFastPath(false);
     setConfirmCandidate(null);
     setNeighborhood(findParts.area || urlNeighborhoodRef.current);
@@ -696,6 +709,7 @@ export default function TrialPage() {
       if (typeof window !== "undefined") window.scrollTo({ top: 0 });
     } catch (err: unknown) {
       clearInterval(stepInterval);
+      trackTrialInput(err instanceof ApiError && err.code === "TRIAL_LIMIT" ? "trial/scan_limit" : "trial/scan_error");
       if (err instanceof ApiError && err.code === "TRIAL_LIMIT") {
         setError(
           "하루 무료 체험 한도(3회)에 도달했습니다. 내일 다시 시도하거나 회원가입 후 전체 분석을 이용하세요.",
@@ -815,7 +829,10 @@ export default function TrialPage() {
           step={step}
           query={findQuery}
           setQuery={setFindQuery}
-          onParts={setFindParts}
+          onParts={(parts) => {
+            setFindParts(parts);
+            if (parts.name) trackTrialInput("trial/typed");
+          }}
           results={findResults}
           loading={findLoading}
           done={findDone}

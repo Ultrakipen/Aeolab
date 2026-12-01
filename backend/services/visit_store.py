@@ -121,6 +121,8 @@ ACTIONS: dict[str, tuple[str, str | None]] = {
     "calculator_used": ("사장님 계산기 사용", "tool"),
     "onboarding_action_business_registered": ("사업장 등록", None),
     "onboarding_action_onboarding_completed": ("시작 설정 완료", None),
+    "trial_input_step": ("체험 입력 단계", "step"),
+    "trial_link_click": ("체험 화면으로 가는 링크 클릭", "from"),
     "scroll_depth": ("첫 화면 스크롤", "percent"),
     "landing_section_view": ("첫 화면 구역 도달", "section_index"),
 }
@@ -232,6 +234,9 @@ _SOURCE_RULES = [
 
 def classify_source(ref_host: str | None, utm_source: str | None) -> str:
     """utm 이 있으면 그 값(우리가 붙인 표시), 없으면 유입 사이트, 둘 다 없으면 '직접·알 수 없음'."""
+    # ChatGPT 는 답변 속 링크에 utm_source=chatgpt.com 을 붙인다 — 우리가 만든 홍보 링크가 아니다
+    if utm_source and utm_source.lower() == "chatgpt.com":
+        return "ChatGPT"
     if utm_source:
         return f"링크표시: {utm_source}"
     if not ref_host:
@@ -453,6 +458,37 @@ def suspicious_reason(session: dict) -> str | None:
     return None
 
 
+BURST_WINDOW_SECONDS = 180
+BURST_MIN_VISITORS = 4
+
+
+def mark_bursts(sessions: list[dict], first_seen: dict, now: float) -> None:
+    """짧은 시간에 서로 다른 새 방문자가 한 화면씩 직접 접속하고 본 시간·행동이 전혀 없는 묶음(11-29 실기록에서 확인한 모양).
+    표시용이며 기준은 잠정값이다. 본 시간이 아직 도착하지 않았을 수 있는 최근 5분 방문은 판정하지 않는다."""
+    quiet = sorted(
+        (s for s in sessions
+         if s["source"] == "직접·알 수 없음" and not s["actions"] and not s["dwell"] and not s["logged_in"]
+         and len({p["path"] for p in s["pages"]}) == 1 and s["end"] < now - 300
+         and first_seen.get(s["visitor_id"], s["start"]) >= s["start"]),
+        key=lambda s: s["start"],
+    )
+    left = 0
+    for right, last in enumerate(quiet):
+        while last["start"] - quiet[left]["start"] > BURST_WINDOW_SECONDS:
+            left += 1
+        group = quiet[left:right + 1]
+        if len({s["visitor_id"] for s in group}) >= BURST_MIN_VISITORS:
+            for s in group:
+                s["suspicious"] = "짧은 시간에 몰린 반응 없는 새 직접 접속"
+
+
+def _flag(sessions: list[dict], first_seen: dict, now: float, exclude: bool) -> list[dict]:
+    for s in sessions:
+        s["suspicious"] = suspicious_reason(s)
+    mark_bursts(sessions, first_seen, now)
+    return [s for s in sessions if not s["suspicious"]] if exclude else sessions
+
+
 def _filter(sessions: list[dict], audience: str, device: str) -> list[dict]:
     if audience in ("member", "guest"):
         sessions = [s for s in sessions if s["logged_in"] == (audience == "member")]
@@ -512,7 +548,7 @@ def _health(conn: sqlite3.Connection, now: float) -> dict:
 
 
 def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_limit: int = 100,
-              now: float | None = None, max_rows: int = 200_000) -> dict:
+              now: float | None = None, max_rows: int = 200_000, exclude_suspicious: bool = False) -> dict:
     """days=1 이면 오늘(KST 0시부터). audience: all|member|guest (방문 단위), device: all|PC|모바일|태블릿."""
     now = time.time() if now is None else now
     since = _day_start(now) - (days - 1) * 86400
@@ -536,10 +572,15 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
             if prev_cut or truncated:
                 compare_note = "기록이 너무 많아 비교하지 않습니다."
             else:
+                prev_sessions = _flag(prev_sessions, first_seen, now, exclude_suspicious)
                 previous = _compare_numbers(_filter(prev_sessions, audience, device))
         health = _health(conn, now)
     health["unmatched_actions"] = unmatched
 
+    # 의심 표시는 기기·로그인 조건으로 거르기 전에 전체를 보고 정한다
+    suspicious_total = sum(bool(s["suspicious"]) for s in _flag(sessions, first_seen, now, False))
+    if exclude_suspicious:
+        sessions = [s for s in sessions if not s["suspicious"]]
     sessions = _filter(sessions, audience, device)
     current = _compare_numbers(sessions)
 
@@ -565,12 +606,9 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
     action_visitors: dict = defaultdict(set)
     action_details: dict = defaultdict(Counter)
     breakdown = {k: Counter() for k in ("device", "browser", "os", "country", "entry", "exit", "campaign")}
-    suspicious = 0
 
     for s in sorted(sessions, key=lambda x: x["start"]):
         vid = s["visitor_id"]
-        s["suspicious"] = suspicious_reason(s)
-        suspicious += bool(s["suspicious"])
         first_source.setdefault(vid, s["source"])
         start = datetime.fromtimestamp(s["start"], KST)
         hourly[start.hour] += 1
@@ -639,7 +677,9 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
             "pageviews": current["pageviews"],
             "single_page_sessions": sum(1 for s in sessions if len(s["pages"]) == 1),
             "active_now": len({s["visitor_id"] for s in sessions if s["end"] >= now - 300}),
-            "suspicious_sessions": suspicious,
+            # 빼고 보는 중이면 '뺀 수', 아니면 조건에 맞는 방문 중 의심 표시 수
+            "suspicious_sessions": suspicious_total if exclude_suspicious else sum(bool(s["suspicious"]) for s in sessions),
+            "suspicious_excluded": exclude_suspicious,
         },
         "comparison": {"current": current, "previous": previous, "note": compare_note,
                        "previous_from": prev_since, "previous_to": prev_until},
@@ -658,7 +698,7 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
         )[:30],
         "actions": [
             {"name": name, "label": ACTIONS.get(name, (name, None))[0], "count": n,
-             "visitors": len(action_visitors[name]), "details": _top(action_details[name], 8)}
+             "visitors": len(action_visitors[name]), "details": _top(action_details[name], 20)}
             for name, n in action_count.most_common()
         ],
         "action_labels": {name: label for name, (label, _) in ACTIONS.items()},

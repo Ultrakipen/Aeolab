@@ -98,6 +98,9 @@ function FindView({ query, setQuery, onParts, results, loading, done, onSelect, 
           <br className="hidden sm:block" />
           네이버 검색·ChatGPT·구글 지도에서 내 가게가 나오는지 알려 드립니다.
         </p>
+        <p className="mt-3 inline-block rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-sm font-semibold text-blue-800 break-keep">
+          무료 · 가입 없이 · 카드 입력 없음
+        </p>
       </div>
 
       {cooldownMs > 0 && (

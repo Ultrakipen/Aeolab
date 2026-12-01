@@ -28,7 +28,7 @@ export interface Summary {
   totals: {
     visitors: number; member_visitors: number; guest_visitors: number; new_visitors: number; returning_visitors: number;
     sessions: number; member_sessions: number; pageviews: number; single_page_sessions: number; active_now: number;
-    suspicious_sessions: number;
+    suspicious_sessions: number; suspicious_excluded?: boolean;
   };
   comparison: { current: Numbers; previous: Numbers | null; note: string | null; previous_from: number; previous_to: number };
   daily: { date: string; member: number; guest: number; sessions: number; pageviews: number }[];

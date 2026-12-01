@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { ArrowRight } from "lucide-react";
 import { mapNaverCategory } from "@/lib/categories";
+import { trackTrialInput } from "@/lib/analytics";
 import { shortRegionFromAddress } from "@/lib/trialAutofill";
 import { GEMINI_MEASUREMENT_LIVE as GEMINI_LIVE, SHOW_TRIAL_COUNTER } from "@/lib/featureFlags";
 
@@ -45,15 +46,19 @@ export default function HeroSection() {
       const params = new URLSearchParams({ query: bizName.trim() });
       if (region.trim()) params.set("region", region.trim());
       const res = await fetch(`${BACKEND_URL}/api/scan/trial-search?${params}`);
+      // 호출 제한·서버 오류를 '검색 결과 없음'으로 안내하지 않는다
+      if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       const list: Candidate[] = data?.results ?? data?.items ?? [];
       setCandidates(list);
+      trackTrialInput(list.length ? "home/results" : "home/empty");
       if (list.length === 0) {
         setSearchError(
           "검색 결과가 없습니다. 동네를 시·구 이름처럼 더 넓게 바꾸거나 직접 진단을 선택하세요.",
         );
       }
     } catch {
+      trackTrialInput("home/error");
       setSearchError("검색 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
     } finally {
       setSearching(false);
@@ -61,6 +66,7 @@ export default function HeroSection() {
   };
 
   const handleCandidateSelect = (c: Candidate) => {
+    trackTrialInput("home/selected");
     const params = new URLSearchParams();
     params.set("business_name", c.title);
     if (c.naver_place_id) params.set("naver_place_id", c.naver_place_id);
@@ -73,6 +79,7 @@ export default function HeroSection() {
   };
 
   const handleDirectTrial = () => {
+    trackTrialInput("home/manual");
     const params = new URLSearchParams();
     if (bizName.trim()) params.set("business_name", bizName.trim());
     if (region.trim()) params.set("region", region.trim());
@@ -183,6 +190,7 @@ export default function HeroSection() {
             </p>
             <a
               href="#trial-form"
+              onClick={() => trackTrialInput("home/hero_button")}
               className="lg:hidden inline-flex items-center justify-center gap-2 w-full sm:w-auto font-bold text-base px-6 py-3.5 rounded-xl mb-2"
               style={{ background: "linear-gradient(90deg, #2563EB 0%, #4F46E5 100%)", color: "#FFFFFF" }}
             >
@@ -191,102 +199,6 @@ export default function HeroSection() {
             <p className="lg:hidden text-sm mb-5 break-keep" style={{ color: "rgba(255,255,255,0.75)" }}>
               가입 없이 · 카드 없이 · 무료 진단 · 구독은 월 17,900원부터(첫 달 8,950원)
             </p>
-
-            {/* KPI 지표 — 네이버가 AI 브리핑 적용 업체를 대상으로 발표한 수치만(AEOlab 이용 효과 아님, 가격은 이 줄에 섞지 않는다) */}
-            <p className="text-sm font-semibold mb-2 break-keep" style={{ color: "rgba(255,255,255,0.88)" }}>
-              네이버가 플레이스 AI 브리핑(검색 결과 상단에 자동으로 뜨는 AI 추천 박스) 적용 업체를 대상으로 발표한 수치 (도입 전후 비교)
-            </p>
-            <div
-              className="grid grid-cols-3 sm:flex sm:items-center gap-3 sm:gap-4 mb-6 pb-5 border-b"
-              style={{ borderColor: "rgba(255,255,255,0.12)" }}
-            >
-              {[
-                {
-                  num: "+27.4%",
-                  label: "플레이스 AI브리핑 적용 후 클릭률",
-                  highlight: true,
-                  source: "네이버 발표 2025.8",
-                },
-                {
-                  num: "+10.4%",
-                  label: "플레이스 체류시간",
-                  highlight: false,
-                  source: "네이버 발표 2025.8",
-                },
-                {
-                  num: "+8%",
-                  label: "예약·주문 증가",
-                  highlight: false,
-                  source: "네이버 발표 2025.8",
-                },
-              ].map(({ num, label, highlight, source }, i) => (
-                <div
-                  key={i}
-                  className={`sm:flex-1 ${i > 0 ? "sm:pl-4 sm:border-l" : ""}`}
-                  style={
-                    i > 0 ? { borderColor: "rgba(255,255,255,0.15)" } : {}
-                  }
-                >
-                  <p
-                    className="text-xl md:text-2xl font-black"
-                    style={{
-                      color: highlight ? "#60A5FA" : "#FFFFFF",
-                      letterSpacing: "-0.5px",
-                      fontFamily:
-                        "var(--font-pretendard, 'Pretendard Variable', sans-serif)",
-                    }}
-                  >
-                    {num}
-                  </p>
-                  <p
-                    className="text-sm mt-0.5 font-medium break-keep"
-                    style={{ color: "rgba(255,255,255,0.88)" }}
-                  >
-                    {label}
-                  </p>
-                  {source && (
-                    <p
-                      className="hidden sm:block text-sm mt-0.5"
-                      style={{ color: "rgba(255,255,255,0.75)" }}
-                    >
-                      {source}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-            <p
-              className="text-sm mb-5 -mt-3 break-keep"
-              style={{ color: "rgba(255,255,255,0.88)" }}
-            >
-              위 수치는 플레이스 AI 브리핑 적용 업체에 대한 네이버 발표이며 AEOlab 이용 효과가 아닙니다 · 업종·지역에 따라 다를 수 있습니다
-            </p>
-
-            {/* 서브텍스트 */}
-            <div className="mb-4 max-w-lg space-y-2">
-              <p
-                className="text-sm md:text-base leading-relaxed break-keep"
-                style={{ color: "rgba(255,255,255,0.95)" }}
-              >
-                <span
-                  className="inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md mr-1"
-                  style={{ background: "rgba(37,99,235,0.35)", color: "#93C5FD" }}
-                >
-                  음식점·카페·베이커리·바·숙박
-                </span>
-                은 검색 상단 <strong style={{ color: "#FFFFFF" }}>AI 브리핑</strong>으로,{" "}
-                그 외 모든 업종은{" "}
-                <strong style={{ color: "#A5F3FC" }}>AI탭·블로그 콘텐츠·일반 검색</strong>으로 —{" "}
-                블로그 콘텐츠가 채택되면 AI 브리핑도 함께 가능합니다.
-              </p>
-              <p
-                className="text-sm leading-relaxed break-keep"
-                style={{ color: "rgba(255,255,255,0.80)" }}
-              >
-                무료 진단은 <strong style={{ color: "#A5F3FC" }}>네이버 검색·ChatGPT·구글 지도</strong>
-                {GEMINI_LIVE ? "를 직접 재 봅니다. 네이버 AI 브리핑·AI탭, 제미나이, 구글 AI·검색은 가입하면 확인해 드려요." : "를 직접 재 봅니다. 네이버 AI 브리핑·AI탭, 구글 AI·검색은 가입하면 확인해 드려요. 제미나이 측정은 준비 중이에요."}
-              </p>
-            </div>
 
             {/* 진단 채널 배지 */}
             <p className="text-sm font-semibold mb-1.5" style={{ color: "rgba(255,255,255,0.70)" }}>무료로 직접 재 보는 길</p>
@@ -328,6 +240,32 @@ export default function HeroSection() {
                   {label}
                 </span>
               ))}
+            </div>
+
+            {/* 서브텍스트 */}
+            <div className="mb-4 max-w-lg space-y-2">
+              <p
+                className="text-sm md:text-base leading-relaxed break-keep"
+                style={{ color: "rgba(255,255,255,0.95)" }}
+              >
+                <span
+                  className="inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md mr-1"
+                  style={{ background: "rgba(37,99,235,0.35)", color: "#93C5FD" }}
+                >
+                  음식점·카페·베이커리·바·숙박
+                </span>
+                은 검색 상단 <strong style={{ color: "#FFFFFF" }}>AI 브리핑</strong>으로,{" "}
+                그 외 모든 업종은{" "}
+                <strong style={{ color: "#A5F3FC" }}>AI탭·블로그 콘텐츠·일반 검색</strong>으로 —{" "}
+                블로그 콘텐츠가 채택되면 AI 브리핑도 함께 가능합니다.
+              </p>
+              <p
+                className="text-sm leading-relaxed break-keep"
+                style={{ color: "rgba(255,255,255,0.80)" }}
+              >
+                무료 진단은 <strong style={{ color: "#A5F3FC" }}>네이버 검색·ChatGPT·구글 지도</strong>
+                {GEMINI_LIVE ? "를 직접 재 봅니다. 네이버 AI 브리핑·AI탭, 제미나이, 구글 AI·검색은 가입하면 확인해 드려요." : "를 직접 재 봅니다. 네이버 AI 브리핑·AI탭, 구글 AI·검색은 가입하면 확인해 드려요. 제미나이 측정은 준비 중이에요."}
+              </p>
             </div>
 
             {/* 실시간 체험 카운터 */}
@@ -482,6 +420,7 @@ export default function HeroSection() {
                     value={bizName}
                     onChange={(e) => {
                       setBizName(e.target.value);
+                      if (e.target.value.trim()) trackTrialInput("home/typed");
                       setCandidates(null);
                       setSearchError("");
                     }}

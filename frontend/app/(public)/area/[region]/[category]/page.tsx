@@ -198,6 +198,23 @@ export default async function AreaDetailPage({ params }: Props) {
           </div>
         )}
 
+        <section className="rounded-xl bg-blue-600 p-6 text-white md:p-8">
+          <h2 className="break-keep text-lg font-bold md:text-xl">
+            {detail.region_label} {detail.category_label} 중 내 가게는 AI 검색에 어떻게 보일까요?
+          </h2>
+          <p className="mt-2 break-keep text-sm leading-relaxed text-blue-50 md:text-base">
+            가게 이름만 입력하면 ChatGPT와 네이버에서의 노출 상태와 먼저 고칠 점을 무료로 확인할 수 있습니다.
+          </p>
+          <TrackedCTA
+            href="/trial"
+            location="area_detail"
+            label="trial_start"
+            className="mt-4 inline-flex min-h-[48px] items-center rounded-lg bg-white px-6 text-base font-semibold text-blue-700 hover:bg-blue-50"
+          >
+            무료로 내 가게 확인하기
+          </TrackedCTA>
+        </section>
+
         <SbizIframeTabs />
 
         <section className="rounded-xl border border-gray-200 bg-white p-5 md:p-6">
@@ -216,23 +233,6 @@ export default async function AreaDetailPage({ params }: Props) {
                 </li>
               ))}
           </ul>
-        </section>
-
-        <section className="rounded-xl bg-blue-600 p-6 text-white md:p-8">
-          <h2 className="break-keep text-lg font-bold md:text-xl">
-            이 동네에서 내 가게는 AI 검색에 어떻게 보일까요?
-          </h2>
-          <p className="mt-2 break-keep text-sm leading-relaxed text-blue-50 md:text-base">
-            가게 이름만 입력하면 ChatGPT와 네이버에서의 노출 상태와 먼저 고칠 점을 무료로 확인할 수 있습니다.
-          </p>
-          <TrackedCTA
-            href="/trial"
-            location="area_detail"
-            label="trial_start"
-            className="mt-4 inline-flex min-h-[48px] items-center rounded-lg bg-white px-6 text-base font-semibold text-blue-700 hover:bg-blue-50"
-          >
-            무료로 내 가게 확인하기
-          </TrackedCTA>
         </section>
 
         <p className="text-sm leading-relaxed text-gray-600 break-keep">

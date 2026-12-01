@@ -19,7 +19,22 @@ const DEVICES = [
   { value: "all", label: "모든 기기" }, { value: "PC", label: "PC" },
   { value: "모바일", label: "모바일" }, { value: "태블릿", label: "태블릿" },
 ];
+const SUSPECTS = [{ value: "false", label: "의심 포함" }, { value: "true", label: "의심 제외" }];
 const EXPORT_LIMIT = 5000;
+// 행동의 구분값 중 영문 코드로 남는 것의 화면 표시
+const STEP_LABELS: Record<string, string> = {
+  typed: "가게 이름 입력", results: "검색 결과 나옴", empty: "검색 결과 없음", error: "검색 오류",
+  selected: "가게 선택", manual: "직접 입력 선택", hero_button: "위쪽 시작 버튼", prefilled: "입력값 받고 도착",
+  scan_error: "측정 오류", scan_limit: "하루 한도 도달",
+};
+const AREA_LABELS: Record<string, string> = { header: "상단", body: "본문", footer: "하단" };
+
+function detailLabel(action: string, value: string): string {
+  const [place, rest] = value.split("/");
+  if (action === "trial_input_step") return `${place === "home" ? "첫 화면" : "체험"} ${STEP_LABELS[rest] ?? rest}`;
+  if (action === "trial_link_click") return `${AREA_LABELS[place] ?? place} (${rest === "home" ? "첫 화면" : `/${rest}`})`;
+  return value;
+}
 
 function Segment<T extends string | number>({ label, options, value, onChange }: {
   label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void;
@@ -283,7 +298,7 @@ function Actions({ data }: { data: Summary }) {
             <span className="shrink-0 text-gray-700">{num(a.count)}회 · {num(a.visitors)}명</span>
           </div>
           {a.details.length > 0 && (
-            <div className="break-all text-gray-600">{a.details.map((d) => `${d.name} ${num(d.count)}`).join(" · ")}</div>
+            <div className="break-all text-gray-600">{a.details.map((d) => `${detailLabel(a.name, d.name)} ${num(d.count)}`).join(" · ")}</div>
           )}
         </li>
       ))}
@@ -295,6 +310,7 @@ export default function AdminVisitorsClient() {
   const [days, setDays] = useState(7);
   const [audience, setAudience] = useState("all");
   const [device, setDevice] = useState("all");
+  const [excludeSuspicious, setExcludeSuspicious] = useState("false");
   const [data, setData] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -304,11 +320,12 @@ export default function AdminVisitorsClient() {
   const fetchSummary = useCallback(async (limit: number, signal?: AbortSignal): Promise<Summary> => {
     const qs = new URLSearchParams({
       path: "admin/visitors/summary", days: String(days), audience, device, limit: String(limit),
+      exclude_suspicious: excludeSuspicious,
     });
     const res = await fetch(`${ADMIN_PROXY}?${qs}`, { signal, cache: "no-store" });
     if (!res.ok) throw new Error(String(res.status));
     return res.json();
-  }, [days, audience, device]);
+  }, [days, audience, device, excludeSuspicious]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -369,6 +386,7 @@ export default function AdminVisitorsClient() {
         <Segment label="기간" options={PERIODS} value={days} onChange={setDays} />
         <Segment label="로그인 여부" options={AUDIENCES} value={audience} onChange={setAudience} />
         <Segment label="기기" options={DEVICES} value={device} onChange={setDevice} />
+        <Segment label="의심 접속" options={SUSPECTS} value={excludeSuspicious} onChange={setExcludeSuspicious} />
       </div>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -396,7 +414,7 @@ export default function AdminVisitorsClient() {
               sub={data.totals.sessions ? `방문당 ${(data.totals.pageviews / data.totals.sessions).toFixed(1)}` : undefined} />
             <Stat label="한 화면만 보고 나감" value={data.totals.single_page_sessions}
               sub={data.totals.sessions ? `${Math.round((data.totals.single_page_sessions / data.totals.sessions) * 100)}%` : undefined} />
-            <Stat label="의심 접속(방문)" value={data.totals.suspicious_sessions} sub="표시만 하고 통계에는 포함" />
+            <Stat label="의심 접속(방문)" value={data.totals.suspicious_sessions} sub={data.totals.suspicious_excluded ? "지금은 빼고 보는 중" : "표시만 하고 통계에는 포함"} />
           </div>
 
           <Funnel data={data} />
@@ -434,7 +452,7 @@ export default function AdminVisitorsClient() {
           </div>
 
           <Card title="최근 방문" note="최근 100건. 누르면 화면 이동과 행동을 순서대로 볼 수 있습니다.">
-            <RecentVisits key={`${days}-${audience}-${device}`} rows={data.recent} labels={data.action_labels} />
+            <RecentVisits key={`${days}-${audience}-${device}-${excludeSuspicious}`} rows={data.recent} labels={data.action_labels} />
           </Card>
 
           <StatusPanel data={data} />
@@ -446,7 +464,7 @@ export default function AdminVisitorsClient() {
               <li>방문 1회는 같은 방문자의 화면 이동이 30분 넘게 끊기기 전까지입니다.</li>
               <li>기간 중 한 번이라도 로그인 상태였던 방문자는 로그인 방문자로 셉니다.</li>
               <li>알려진 봇과 관리자 화면을 연 브라우저는 제외합니다. 모든 봇을 걸러내지는 못합니다.</li>
-              <li>&lsquo;의심&rsquo;은 1분 안에 15화면 이상 또는 한 방문에 100화면 이상인 접속입니다. 실측으로 정한 기준이 아니라서 빼지 않고 표시만 합니다.</li>
+              <li>&lsquo;의심&rsquo;은 1분 안에 15화면 이상 또는 한 방문에 100화면 이상인 접속, 또는 3분 안에 서로 다른 새 방문자 4명 이상이 반응(본 시간·행동) 없이 한 화면씩 직접 접속한 묶음입니다. 확정이 아닌 잠정 기준이라 기본은 포함하고, 위에서 골라 빼고 볼 수 있습니다.</li>
               <li>카카오톡 등 앱, 주소 직접 입력, 즐겨찾기는 &lsquo;직접·알 수 없음&rsquo;이 될 수 있습니다. 검색어는 수집하지 않습니다.</li>
               <li>접속 국가는 현재 확인하지 않습니다. 도메인이 국가 정보를 붙여 주는 중계(Cloudflare 프록시)를 거치지 않고 서버로 바로 연결됩니다.</li>
               <li>행동 기록은 방문자의 브라우저가 보낸 값이라 빠지거나 조작될 수 있습니다.</li>

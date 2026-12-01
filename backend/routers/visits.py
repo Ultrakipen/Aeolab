@@ -180,10 +180,12 @@ async def visit_summary(
     audience: str = Query("all", pattern="^(all|member|guest)$"),
     device: str = Query("all", pattern="^(all|PC|모바일|태블릿)$"),
     limit: int = Query(100, ge=1, le=5000),
+    exclude_suspicious: bool = Query(False),
     _=Depends(verify_admin),
 ):
     try:
-        data = await asyncio.to_thread(visit_store.summarize, days, audience, device, limit)
+        data = await asyncio.to_thread(
+            visit_store.summarize, days, audience, device, limit, exclude_suspicious=exclude_suspicious)
     except Exception as e:
         _logger.warning(f"[visits] 집계 실패: {type(e).__name__}: {e}")
         raise HTTPException(status_code=503, detail="방문 기록을 읽지 못했습니다")

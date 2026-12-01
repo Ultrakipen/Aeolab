@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { SiteFooter } from "@/components/common/SiteFooter";
+import ContentTrialCTA from "@/components/common/ContentTrialCTA";
 import { areaPath, fetchAreaAvailability, fetchAreaMeta, groupBySido } from "@/lib/area";
 import { pageOpenGraph } from "@/lib/seoMeta";
 import AreaHeader from "./AreaHeader";
@@ -58,6 +59,10 @@ export default async function AreaHubPage() {
             </p>
           ) : null}
         </div>
+      </div>
+
+      <div className="mx-auto max-w-5xl px-4 pt-8 md:px-6">
+        <ContentTrialCTA location="area_hub" />
       </div>
 
       <section className="mx-auto max-w-5xl px-4 py-8 md:px-6">
