@@ -109,7 +109,7 @@ function FindView({ query, setQuery, onParts, results, loading, done, onSelect, 
             오늘 무료 체험 3회를 모두 이용했습니다. <strong>{formatCooldown(cooldownMs)}</strong> 후 다시 이용할 수 있습니다.
           </p>
           <Link href="/signup" className="inline-block text-sm font-bold text-blue-700 underline">
-            회원가입하고 매주 자동 진단 받기 →
+            회원가입하고 분석 1회 더 받기 →
           </Link>
         </div>
       )}

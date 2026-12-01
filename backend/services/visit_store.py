@@ -482,6 +482,13 @@ def mark_bursts(sessions: list[dict], first_seen: dict, now: float) -> None:
                 s["suspicious"] = "짧은 시간에 몰린 반응 없는 새 직접 접속"
 
 
+def has_no_signal(session: dict, now: float) -> bool:
+    """화면 하나만 열렸고 본 시간·행동 기록이 없는 비로그인 방문. 자동 접속일 수도, 기록이 못 온 사람일 수도 있어
+    따로 세기만 하고 의심으로 표시하거나 빼지 않는다. 본 시간이 도착하기 전인 최근 5분 방문은 세지 않는다."""
+    return (len(session["pages"]) == 1 and not session["actions"] and not session["dwell"]
+            and not session["logged_in"] and session["end"] < now - 300)
+
+
 def _flag(sessions: list[dict], first_seen: dict, now: float, exclude: bool) -> list[dict]:
     for s in sessions:
         s["suspicious"] = suspicious_reason(s)
@@ -583,6 +590,9 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
         sessions = [s for s in sessions if not s["suspicious"]]
     sessions = _filter(sessions, audience, device)
     current = _compare_numbers(sessions)
+    for s in sessions:
+        # 의심 표시와 겹치지 않게 센다('의심 포함·제외'를 바꿔도 이 수는 같다)
+        s["no_signal"] = not s["suspicious"] and has_no_signal(s, now)
 
     visitors = {s["visitor_id"] for s in sessions}
     member_visitors = {s["visitor_id"] for s in sessions if s["logged_in"]}
@@ -676,6 +686,7 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
             "member_sessions": sum(1 for s in sessions if s["logged_in"]),
             "pageviews": current["pageviews"],
             "single_page_sessions": sum(1 for s in sessions if len(s["pages"]) == 1),
+            "no_signal_sessions": sum(1 for s in sessions if s["no_signal"]),
             "active_now": len({s["visitor_id"] for s in sessions if s["end"] >= now - 300}),
             # 빼고 보는 중이면 '뺀 수', 아니면 조건에 맞는 방문 중 의심 표시 수
             "suspicious_sessions": suspicious_total if exclude_suspicious else sum(bool(s["suspicious"]) for s in sessions),
@@ -717,7 +728,7 @@ def summarize(days: int = 7, audience: str = "all", device: str = "all", recent_
         "campaigns": _top(breakdown["campaign"]),
         "recent": [
             {**{k: s[k] for k in ("start", "end", "logged_in", "source", "ref_host", "utm_medium", "utm_campaign",
-                                  "device", "browser", "os", "country", "suspicious", "actions")},
+                                  "device", "browser", "os", "country", "suspicious", "no_signal", "actions")},
              # 화면에는 익명 id 앞 6자리만(같은 방문자의 재방문을 알아보는 용도)
              "visitor": s["visitor_id"][:6], "is_returning": s["visitor_id"] in returning,
              "page_count": len(s["pages"]), "pages": s["pages"][:50],

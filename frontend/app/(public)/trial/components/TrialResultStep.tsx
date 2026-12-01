@@ -77,8 +77,8 @@ import { IconTile } from "@/components/common/IconTile";
 function ActionFeaturesLock({ onSave }: { onSave: () => void }) {
   const actions: { icon: LucideIcon; label: string; desc: string }[] = [
     { icon: PenLine, label: "소개글 개선 초안 자동 생성", desc: "빠진 검색어를 반영한 소개글 자동 완성" },
-    { icon: Calendar, label: "7일 후 순위 변화 자동 측정", desc: "소개글 수정 후 결과를 직접 확인" },
-    { icon: Bell, label: "경쟁 가게 AI 노출 변화 알림", desc: "경쟁사가 AI에서 뜨면 즉시 알림" },
+    { icon: Calendar, label: "실행한 일 7일 뒤 다시 확인", desc: "완료로 표시한 일은 7일 뒤 변화를 기록" },
+    { icon: Bell, label: "경쟁 가게와 나란히 비교", desc: "정기 측정으로 내 가게와의 차이를 확인" },
     { icon: BarChart3, label: "매주 자동 순위 추적 + 30일 추세", desc: "내가 한 행동이 효과 있었는지 확인" },
   ];
   return (
@@ -682,16 +682,6 @@ export default function TrialResultStep(props: TrialResultProps) {
         ? { text: isInactiveGroup ? "기반 구축 중 — 플레이스·블로그 보완 필요" : "기반 구축 중 — 콘텐츠 보완 필요", color: "text-amber-700", bg: "bg-amber-50 border-amber-200" }
         : { text: isInactiveGroup ? "네이버 검색 노출 낮음 — 블로그·플레이스 개선 필요" : "노출 확률 낮음 — 지금 바로 개선 필요", color: "text-amber-700", bg: "bg-amber-50 border-amber-200" };
 
-  // 7일 후 날짜 계산
-  const nextScanDate = (() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 7);
-    const month = d.getMonth() + 1;
-    const day = d.getDate();
-    const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
-    return `${month}월 ${day}일 (${weekdays[d.getDay()]})`;
-  })();
-
   const categoryLabel =
     FLAT_CATEGORY_MAP[selectedCategory]?.label ??
     CATEGORY_MAP[selectedCategory]?.label ??
@@ -920,6 +910,8 @@ export default function TrialResultStep(props: TrialResultProps) {
       label: "네이버 검색",
       text: bestNaverRank
         ? `내 가게는 네이버 지역검색 ${bestNaverRank}위입니다.`
+        : _reviewSortRank
+        ? `내 가게는 네이버 지역검색 후기 많은 순(블로그·카페 후기 기준)에서 ${_reviewSortRank}위로 확인됐습니다. 기본 순서의 상위 5곳에서는 확인되지 않았습니다(5곳까지만 볼 수 있어요).`
         : _kr.length > 1
           ? `${_kr.length}개 검색어 모두에서 내 가게가 네이버 지역검색 상위 5곳에 나오지 않았습니다. 손님이 업종·동네로 찾을 때를 본 것이며, 이 측정은 상위 5곳까지만 볼 수 있어 그 아래 순위는 알 수 없습니다. 가게 이름으로 직접 검색하면 나올 수 있어요.`
           : "내 가게가 네이버 지역검색 상위 5곳에 나오지 않았습니다. 손님이 업종·동네로 찾을 때를 본 것이며, 이 측정은 상위 5곳까지만 볼 수 있어 그 아래 순위는 알 수 없습니다. 가게 이름으로 직접 검색하면 나올 수 있어요.",
@@ -1158,6 +1150,10 @@ export default function TrialResultStep(props: TrialResultProps) {
           bullets={verdictBullets}
           confirmed={aiWeak || naverWeak ? confirmedFacts : []}
           reported={reviewMeasured ? "" : describeTrialReviewInput(reviewInput)}
+          nextStep={priorityItems.length > 0 ? {
+            label: `먼저 고칠 것 ${priorityItems.length}가지 바로 보기`,
+            onClick: () => document.getElementById("trial-priority")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          } : undefined}
         />
 
         {/* ── 손님이 가게를 찾는 5개 길 — 어디를 직접 재 봤고 어디가 남았는지 (2026-10-10) ── */}
@@ -1358,7 +1354,6 @@ export default function TrialResultStep(props: TrialResultProps) {
 
           {!isLoggedIn && (
             <NextWeekBand
-              nextScanDate={nextScanDate}
               onSave={() => {
                 onSaveTrialData();
                 trackEvent("trial_signup_cta_click", { location: "next_week_band" });
@@ -2143,27 +2138,6 @@ function ChatGPTResultCard({
   );
 }
 
-// ── 다음 측정일 안내 (경량 버전 — SubscriptionValueCompare 바로 위) ──
-function NextScanDateNote({
-  nextScanDate,
-  isLoggedIn,
-}: {
-  nextScanDate: string;
-  isLoggedIn: boolean;
-}) {
-  if (isLoggedIn) return null;
-  return (
-    <div className="bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 mb-3 flex items-center gap-3">
-      <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
-      <p className="text-sm text-slate-600 leading-snug">
-        지금 가입하면 다음 자동 측정:{" "}
-        <span className="font-bold text-slate-800">{nextScanDate}</span>
-        <span className="ml-1.5 text-slate-600">· 매주 변화 감지 + 카카오 알림</span>
-      </p>
-    </div>
-  );
-}
-
 // ── 헤더 내 업종 배지 칩 (인라인용) ──────────────────────────────────
 function BriefingBadgeChip({
   category,
@@ -2248,10 +2222,10 @@ function StickySignupBanner({
       <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-sm md:text-base font-semibold leading-snug break-keep">
-            7일 후 AI가 내 가게를 인식했는지 자동으로 확인해 드립니다
+            가입하면 결제 없이 AI 분석을 1회 더 받아 볼 수 있어요
           </p>
           <p className="text-sm text-blue-50 mt-0.5 break-keep">
-            가입은 무료 · 전체 AI 분석 1회 추가 체험 · 구독 시 첫 달 {FIRST_MONTH_DISCOUNT_PRICES.basic.toLocaleString()}원 · 7일 이내 첫 측정 전이면 환불 가능
+            가입은 무료 · 구독 시 첫 달 {FIRST_MONTH_DISCOUNT_PRICES.basic.toLocaleString()}원 · 7일 이내 첫 측정 전이면 환불 가능
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">

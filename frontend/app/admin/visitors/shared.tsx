@@ -9,7 +9,7 @@ export interface Session {
   utm_medium: string | null; utm_campaign: string | null; device: string; browser: string; os: string;
   country: string | null; visitor: string; is_returning: boolean; page_count: number;
   pages: { ts: number; path: string; logged_in: boolean }[];
-  actions: Action[]; seconds: number | null; suspicious: string | null;
+  actions: Action[]; seconds: number | null; suspicious: string | null; no_signal?: boolean;
 }
 export type Stages = { visitors: number } & Record<string, number>;
 export interface Numbers {
@@ -28,7 +28,7 @@ export interface Summary {
   totals: {
     visitors: number; member_visitors: number; guest_visitors: number; new_visitors: number; returning_visitors: number;
     sessions: number; member_sessions: number; pageviews: number; single_page_sessions: number; active_now: number;
-    suspicious_sessions: number; suspicious_excluded?: boolean;
+    suspicious_sessions: number; suspicious_excluded?: boolean; no_signal_sessions?: number;
   };
   comparison: { current: Numbers; previous: Numbers | null; note: string | null; previous_from: number; previous_to: number };
   daily: { date: string; member: number; guest: number; sessions: number; pageviews: number }[];

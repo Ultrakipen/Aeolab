@@ -185,8 +185,8 @@ export default function TrialInputStep(props: TrialInputStepProps) {
                 },
                 {
                   Icon: Mail,
-                  title: "7일 뒤 변화 알림",
-                  desc: "가입 후 개선 효과를 자동 측정해 알려 드립니다",
+                  title: "고친 뒤 다시 확인",
+                  desc: "가입하면 분석 1회, 구독하면 정기적으로 다시 측정합니다",
                 },
               ].map((item) => (
                 <div
@@ -1315,7 +1315,7 @@ export default function TrialInputStep(props: TrialInputStepProps) {
                       href="/signup"
                       className="flex-1 text-center py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg transition-colors"
                     >
-                      회원가입하고 매주 자동 진단 받기 →
+                      회원가입하고 분석 1회 더 받기 →
                     </Link>
                     <Link
                       href="/login"

@@ -557,7 +557,7 @@ export default function QuickPage() {
               href="/signup"
               className="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg py-5 rounded-2xl transition-colors shadow-md shadow-blue-100"
             >
-              무료 회원가입으로 매주 자동 분석받기
+              무료 회원가입하고 분석 1회 더 받기
             </Link>
             <p className="text-center text-sm text-gray-600">Basic 월 17,900원 · 7일 이내 첫 측정 전이면 100% 환불</p>
 

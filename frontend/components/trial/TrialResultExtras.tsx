@@ -27,6 +27,7 @@ export function TrialVerdictCard({
   bullets,
   confirmed = [],
   reported = "",
+  nextStep,
 }: {
   headline: string;
   bullets: VerdictBullet[];
@@ -34,6 +35,8 @@ export function TrialVerdictCard({
   confirmed?: string[];
   /** 사장님이 직접 입력한 값(측정 아님) — 확인된 것과 섞지 않고 따로 표시 */
   reported?: string;
+  /** 진단을 읽은 자리에서 바로 다음 할 일로 가는 버튼(사이에 다른 카드가 있어 모바일에서 여러 화면 아래에 있다) */
+  nextStep?: { label: string; onClick: () => void };
 }) {
   // 헤드라인 하나만 남기고 근거는 기본 접는다 — "한 줄 진단"인데 근거 3~4개가 항상 펼쳐져 있어
   // 핵심 메시지가 흐려진다는 지적(2026-09-29)에 따른 개선. 근거 문장(사업장명·검색어 인용 등)은
@@ -87,6 +90,15 @@ export function TrialVerdictCard({
           <span className="font-bold">입력하신 값</span> · {reported}{" "}
           <span className="text-slate-600">(AEOlab이 확인한 값이 아니에요)</span>
         </p>
+      )}
+      {nextStep && (
+        <button
+          type="button"
+          onClick={nextStep.onClick}
+          className="mt-3 w-full md:w-auto min-h-[48px] px-5 rounded-xl bg-blue-700 text-white text-base font-bold hover:bg-blue-800 transition-colors"
+        >
+          {nextStep.label} ↓
+        </button>
       )}
       {rest.length > 0 && (
         <>
@@ -216,7 +228,7 @@ export function PriorityFixCard({
 }) {
   if (items.length === 0) return null;
   return (
-    <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-4 mb-4">
+    <div id="trial-priority" className="scroll-mt-20 rounded-xl border border-blue-200 bg-blue-50 px-4 py-4 mb-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-3">
         <p className="text-base md:text-lg font-extrabold text-blue-900">먼저 고칠 것 {items.length}가지</p>
         <p className="text-sm text-blue-800">우선순위는 AEOlab 판단 기준(추정)입니다</p>
@@ -400,10 +412,8 @@ export function DirectCheckCard({
 
 // ── 이 결과, 다음 주엔 어떻게 바뀔까요 ─────────────────────────────────
 export function NextWeekBand({
-  nextScanDate,
   onSave,
 }: {
-  nextScanDate: string;
   onSave: () => void;
 }) {
   return (
@@ -416,17 +426,6 @@ export function NextWeekBand({
           고친 뒤 실제로 나아졌는지는 다시 측정해야 알 수 있습니다. 가입하면 결제 없이 4가지 AI 서비스 분석 1회를 받고,
           구독하면 매주 자동으로 다시 측정해 변화를 알려 드립니다.
         </p>
-        <div className="flex items-center max-w-md mb-4 md:mb-0" aria-label={`오늘 측정, 다음 측정 ${nextScanDate}`}>
-          <div className="flex flex-col items-center gap-1 w-20 shrink-0">
-            <span className="w-4 h-4 rounded-full bg-blue-700" />
-            <span className="text-sm font-bold text-slate-900">오늘</span>
-          </div>
-          <div className="flex-1 border-t-2 border-dashed border-slate-400 mb-6" />
-          <div className="flex flex-col items-center gap-1 w-28 shrink-0">
-            <span className="w-4 h-4 rounded-full border-2 border-dashed border-slate-500" />
-            <span className="text-sm text-slate-700">다음 {nextScanDate}</span>
-          </div>
-        </div>
       </div>
       <div className="flex flex-col gap-2">
         {/* 가입 페이지로 실제 이동해야 한다(기존 CTA와 동일하게 Link) — onSave만 호출하던 버튼은 이동하지 않는 결함이었음 */}
@@ -435,7 +434,7 @@ export function NextWeekBand({
           onClick={onSave}
           className="min-h-[52px] inline-flex items-center justify-center rounded-xl bg-blue-700 text-white text-base font-extrabold hover:bg-blue-800 transition-colors"
         >
-          무료 가입하고 다음 결과 받기
+          무료 가입하고 분석 1회 더 받기
         </Link>
         <p className="text-sm text-slate-700 text-center">카드 등록 없이 시작할 수 있어요</p>
       </div>

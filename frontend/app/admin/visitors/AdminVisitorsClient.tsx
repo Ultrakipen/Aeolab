@@ -181,6 +181,7 @@ function RecentVisits({ rows, labels }: { rows: Session[]; labels: Summary["acti
                 {s.logged_in ? "로그인" : "비로그인"}
               </span>
               {s.suspicious && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-sm font-semibold text-amber-900">의심</span>}
+              {s.no_signal && <span className="rounded border border-dashed border-gray-400 px-1.5 py-0.5 text-sm font-semibold text-gray-700">반응 없음</span>}
             </span>
           );
           const where = `${s.source}${s.utm_campaign ? ` (${s.utm_campaign})` : ""}`;
@@ -415,6 +416,10 @@ export default function AdminVisitorsClient() {
             <Stat label="한 화면만 보고 나감" value={data.totals.single_page_sessions}
               sub={data.totals.sessions ? `${Math.round((data.totals.single_page_sessions / data.totals.sessions) * 100)}%` : undefined} />
             <Stat label="의심 접속(방문)" value={data.totals.suspicious_sessions} sub={data.totals.suspicious_excluded ? "지금은 빼고 보는 중" : "표시만 하고 통계에는 포함"} />
+            {data.totals.no_signal_sessions !== undefined && (
+              <Stat label="반응 기록 없는 한 화면 방문" value={data.totals.no_signal_sessions}
+                sub="의심 외 · 자동 접속인지 알 수 없어 포함" />
+            )}
           </div>
 
           <Funnel data={data} />

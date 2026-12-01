@@ -237,3 +237,26 @@ def test_new_funnel_actions_keep_their_step():
     send(c, kind="action", name="trial_link_click", detail="body/tools", path="/tools/vat")
     assert [(r["name"], r["detail"]) for r in table("visit_actions")] == [
         ("trial_input_step", "home/results"), ("trial_link_click", "body/tools")]
+
+
+def test_silent_single_page_visits_are_counted_separately_and_never_removed():
+    _visit(1, NOW - 4000)                                                       # 반응 기록 없음
+    _visit(2, NOW - 3000)                                                       # 본 시간 있음
+    visit_store.record_time("burst-visitor-0002", "/help", 12, now=NOW - 2980)
+    _visit(3, NOW - 2000, path="/")                                             # 행동 있음
+    visit_store.record_action("burst-visitor-0003", "pricing_anchor_view", None, "/", now=NOW - 1990)
+    _visit(4, NOW - 1500, path="/help")                                         # 두 화면
+    _visit(4, NOW - 1480, path="/faq")
+    _visit(5, NOW - 100)                                                        # 아직 본 시간이 안 왔을 수 있는 방문
+    for exclude in (False, True):
+        s = visit_store.summarize(days=1, now=NOW, exclude_suspicious=exclude)
+        assert (s["totals"]["no_signal_sessions"], s["totals"]["sessions"], s["totals"]["suspicious_sessions"]) == (1, 5, 0)
+    assert [r["visitor"] for r in s["recent"] if r["no_signal"]] == ["burst-"]
+    assert sum(r["no_signal"] for r in s["recent"]) == 1
+
+
+def test_flagged_visits_are_not_counted_twice_as_silent():
+    for i in range(4):
+        _visit(i, NOW - 4000 + i * 20, path=f"/guide/{i}")
+    s = visit_store.summarize(days=1, now=NOW)
+    assert (s["totals"]["suspicious_sessions"], s["totals"]["no_signal_sessions"]) == (4, 0)
