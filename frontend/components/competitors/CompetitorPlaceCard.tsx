@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { RefreshCw, Star, CheckCircle, XCircle, Info, Lock, ExternalLink, Bot, Newspaper, Globe, HelpCircle, KeyRound, Target } from "lucide-react";
 import { updateCompetitor, syncCompetitorPlace, ApiError } from "@/lib/api";
+import { VotedKeywordsBlock, type VotedKeywordsRaw } from "@/components/competitors/VotedKeywords";
 
 // 플레이스 카드에 필요한 최소 Competitor 필드만 정의
 interface CompetitorWithPlace {
@@ -16,6 +17,7 @@ interface CompetitorWithPlace {
   place_has_menu?: boolean;
   place_photo_count?: number | null;
   place_synced_at?: string | null;
+  review_voted_keywords?: VotedKeywordsRaw | null;
   // 신규 필드 (v3.1)
   blog_mention_count?: number | null;
   website_url?: string | null;
@@ -643,6 +645,9 @@ export function CompetitorPlaceCard({
           </p>
         )}
       </div>
+
+      {/* 방문자가 꼽은 장점 — 수집된 경쟁사만, 읽지 못했으면 표시 없음 */}
+      {competitor.place_synced_at && <VotedKeywordsBlock raw={competitor.review_voted_keywords} />}
 
       {/* ── AI 추천 문장 ── */}
       {competitor.ai_excerpt && (

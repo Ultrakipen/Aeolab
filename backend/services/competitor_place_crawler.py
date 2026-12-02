@@ -443,6 +443,7 @@ async def _run_place_crawl(naver_place_id: str) -> dict:
             except Exception as e:
                 _logger.warning("website URL extraction failed [%s]: %s", naver_place_id, e)
 
+            review_voted_keywords = None   # 리뷰 탭의 "이런 점이 좋았어요"(읽지 못하면 None = 확인 전)
             # 3) 리뷰 탭 이동 — 별점 재시도 + 리뷰 수 정정(항상 실행)
             # 2026-07-14 실측 발견: 홈 탭의 "카테고리+리뷰+공백+숫자"(예: "장소대여리뷰 22")는
             # 네이버 리뷰 클렌징 시스템 적용 전 집계로, 실제 리뷰 탭 상단의 "리뷰NN"(공백 없음,
@@ -467,6 +468,9 @@ async def _run_place_crawl(naver_place_id: str) -> dict:
                 _rc_match = re.search(r"리뷰(\d[\d,]+)", review_body)
                 if _rc_match:
                     review_count = int(_rc_match.group(1).replace(",", ""))
+                # 이미 연 리뷰 탭 본문에서 방문자가 고른 장점 키워드를 읽는다(신규 접속 없음, services/review_voted_keywords.py)
+                from services.review_voted_keywords import parse_voted_keywords
+                review_voted_keywords = parse_voted_keywords(review_body)
             except Exception as e:
                 _logger.warning("avg_rating/review_count review tab retry failed [%s]: %s", naver_place_id, e)
                 partial_failures.append("review_tab")
@@ -607,6 +611,7 @@ async def _run_place_crawl(naver_place_id: str) -> dict:
                 "has_intro": has_intro,
                 "place_intro_text": place_intro_text,
                 "place_menu_sample": place_menu_sample,
+                "review_voted_keywords": review_voted_keywords,
                 "photo_count": photo_count,
                 "website_url": website_url,
                 "partial_failures": partial_failures,
@@ -943,13 +948,16 @@ async def sync_competitor_place(
         update_payload["place_menu_sample"] = data["place_menu_sample"]
     if data.get("place_intro_text") or data.get("place_menu_sample"):
         update_payload["place_text_updated_at"] = now_iso
+    # 방문자가 고른 장점 키워드(읽은 경우만 저장 — 못 읽었다고 이전 값을 지우거나 빈 값으로 덮지 않는다)
+    if isinstance(data.get("review_voted_keywords"), dict) and data["review_voted_keywords"].get("items"):
+        update_payload["review_voted_keywords"] = {**data["review_voted_keywords"], "measured_at": now_iso}
     if comp_keywords_covered:
         # comp_keywords 컬럼은 TEXT[](단순 문자열 배열) — {"covered": [...]} 같은 객체를 넣으면
         # "expected JSON array" 에러로 update() 전체가 실패함(2026-07-14 백필 중 실측 발견).
         # 이 컬럼엔 covered 목록만 저장하므로 배열 그대로 저장.
         update_payload["comp_keywords"] = comp_keywords_covered
 
-    optional_columns = ("has_intro", "place_intro_text", "place_menu_sample", "place_text_updated_at", "comp_keywords")
+    optional_columns = ("has_intro", "place_intro_text", "place_menu_sample", "place_text_updated_at", "comp_keywords", "review_voted_keywords")
 
     # 신규 컬럼(has_intro/place_intro_text 등) 미존재 시 fallback: 에러에 실제 언급된 컬럼만
     # 한 번에 하나씩 제외하며 재시도 (여러 컬럼이 동시에 없어도 PostgREST는 1개씩만 보고하므로 루프 필요)

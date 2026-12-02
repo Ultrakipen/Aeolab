@@ -94,7 +94,7 @@ export default async function CompetitorsPage({
   ] = await Promise.all([
     supabase
       .from('competitors')
-      .select('id, business_id, name, address, naver_place_id, is_active, created_at, lat, lng, blog_mention_count, website_url, website_seo_score, website_seo_result, comp_keywords, detail_synced_at, naver_review_count, naver_avg_rating, has_faq, has_recent_post, has_menu, has_intro, naver_photo_count, naver_place_last_synced_at')
+      .select('id, business_id, name, address, naver_place_id, is_active, created_at, lat, lng, blog_mention_count, website_url, website_seo_score, website_seo_result, comp_keywords, detail_synced_at, naver_review_count, naver_avg_rating, has_faq, has_recent_post, has_menu, has_intro, naver_photo_count, naver_place_last_synced_at, review_voted_keywords')
       .eq('business_id', business.id)
       .eq('is_active', true),
     // competitor_scores가 있는 최신 스캔 결과 (경쟁사 점수 표시용)

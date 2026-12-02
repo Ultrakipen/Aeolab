@@ -24,6 +24,9 @@ GOLDEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 @pytest.mark.parametrize("name", sorted(h.SCENARIOS))
 def test_result_is_identical_to_old_navigation(monkeypatch, name):
     res, _ = h.run_scenario(monkeypatch, name)
+    # 2026-12-02: 같은 리뷰 탭 본문에서 읽는 값(review_voted_keywords)이 결과에 추가됐다 — 이동 방식과는 무관한 추가 필드.
+    # 시나리오의 리뷰 본문에는 "이런 점이 좋았어요" 구역이 없으므로 읽지 못함(None)이어야 하고, 나머지는 옛 결과와 같아야 한다.
+    assert res.pop("review_voted_keywords", "absent") is None
     assert res == GOLDEN[name]["result"]
 
 

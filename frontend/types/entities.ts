@@ -73,6 +73,8 @@ export interface Competitor {
   place_has_intro?: boolean;
   place_photo_count?: number | null;
   place_synced_at?: string | null;
+  /** 방문자가 고른 장점 키워드(네이버 리뷰 탭 '이런 점이 좋았어요'). 읽지 못했으면 null */
+  review_voted_keywords?: { items?: Array<{ keyword?: unknown; count?: unknown }> | null; votes?: number | null; participants?: number | null; measured_at?: string | null } | null;
 
   // 신규 필드 (v5.5~v5.6)
   website_url?: string | null;

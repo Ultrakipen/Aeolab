@@ -44,6 +44,7 @@ interface Competitor {
   place_has_menu?: boolean
   place_photo_count?: number | null
   place_synced_at?: string | null
+  review_voted_keywords?: { items?: Array<{ keyword?: unknown; count?: unknown }> | null; votes?: number | null; participants?: number | null; measured_at?: string | null } | null
   // 신규 필드 (v3.1)
   blog_mention_count?: number | null
   website_url?: string | null

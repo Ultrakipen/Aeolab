@@ -964,7 +964,7 @@ async def list_competitors(biz_id: str, user=Depends(get_current_user)):
             "naver_review_count, naver_avg_rating, "
             "has_faq, has_recent_post, has_menu, "
             "naver_photo_count, naver_place_last_synced_at, "
-            "has_intro, website_url, blog_mention_count"
+            "has_intro, website_url, blog_mention_count, review_voted_keywords"
         )
         .eq("business_id", biz_id)
         .eq("is_active", True)

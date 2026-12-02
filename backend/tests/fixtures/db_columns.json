@@ -255,6 +255,7 @@
   "prev_has_recent_post",
   "prev_photo_count",
   "prev_review_count",
+  "review_voted_keywords",
   "website_seo_result",
   "website_seo_score",
   "website_url"
