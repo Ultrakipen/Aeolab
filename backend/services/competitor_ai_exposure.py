@@ -100,12 +100,20 @@ def _basis_key(item: dict | None):
     return (True, model if item.get("ai_source") == "chatgpt" else None)
 
 
-def score_fields(exp: dict) -> dict:
-    """competitor_scores 항목에 더하는 표시용 필드(과거 항목에는 없다 — 화면이 키 유무로 새 방식을 구분한다)."""
-    return {
+def score_fields(exp: dict, comp_row: dict | None = None) -> dict:
+    """competitor_scores 항목에 더하는 표시용 필드(과거 항목에는 없다 — 화면이 키 유무로 새 방식을 구분한다).
+
+    comp_row 를 주면 `synced`(스마트플레이스·리뷰 등을 실제로 수집한 경쟁사인지)를 함께 저장한다(2026-12-02).
+    수집 전 경쟁사의 점수는 AI 노출 한 항목만의 값이라, 수집된 뒤의 점수와는 같은 척도가 아니다 —
+    두 측정 사이에 이 값이 달라졌거나 모르면 경쟁사 변화·역전 알림에서 제외한다(과거 항목에는 키가 없다).
+    """
+    out = {
         "ai_count": exp["count"],
         "ai_sample_size": exp["sample_size"],
         "ai_source": exp["source"],
         "ai_model": exp.get("model"),
         "ai_basis": "recommend_v1",
     }
+    if comp_row is not None:
+        out["synced"] = bool((comp_row or {}).get("detail_synced_at"))
+    return out

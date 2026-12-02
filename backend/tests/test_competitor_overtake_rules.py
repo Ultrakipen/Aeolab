@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from scheduler import jobs  # noqa: E402
 from services import kakao_notify  # noqa: E402
 
-NEW = {"score": 60.0, "name": "라움", "ai_basis": "recommend_v1"}
+NEW = {"score": 60.0, "name": "라움", "ai_basis": "recommend_v1", "synced": True}
 
 
 def _run(my, comp, item, monkeypatch, phone="01000000000"):
@@ -83,3 +83,16 @@ def test_alimtalk_gap_variable_has_no_size_claim_or_digits(monkeypatch):
     assert captured["#{격차설명}"] == "추정상"
     assert not re.search(r"\d", "".join(str(v) for k, v in captured.items() if k != "#{사업장명}"))
     assert all(len(str(v)) <= 14 for v in captured.values() if v != "내가게")
+
+
+def test_unsynced_or_unrecorded_competitor_is_never_an_overtake(monkeypatch):
+    # 수집 전 경쟁사 점수는 AI 노출 한 항목만의 값 — 내 종합 점수와 견줄 수 없다(2026-12-02)
+    for synced in (False, None, "yes"):
+        item = {**NEW, "synced": synced}
+        row, sent = _run(20.0, 60.0, item, monkeypatch)
+        assert row is None and not sent, synced
+    no_key = {k: v for k, v in NEW.items() if k != "synced"}
+    row, sent = _run(20.0, 60.0, no_key, monkeypatch)
+    assert row is None and not sent
+    row, sent = _run(20.0, 60.0, NEW, monkeypatch)             # 수집된 경쟁사는 기존대로
+    assert row is not None and sent

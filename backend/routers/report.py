@@ -2708,10 +2708,8 @@ async def get_growth_report(biz_id: str, user=Depends(get_current_user)):
             cur, prv = latest_comp_raw.get(cid), prev_comp_raw.get(cid)
             if not (isinstance(cur, dict) and isinstance(prv, dict)):
                 return False
-            cs, ps = cur.get("score"), prv.get("score")
-            if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (cs, ps)):
-                return False
-            return cs > ps and not _basis_changed(cur, prv)
+            from services.competitor_alert import competitor_score_rose
+            return competitor_score_rose(cur, prv)
 
         comp_gaining = any(_comp_score_rose(cid) for cid in latest_comp_raw)
         # 방향 판정(2026-11-02): ±2점은 측정 오차 범위(같은 가게 일간 변화 중앙값 3.9점)라 등급 구간 변경 또는 큰 변화(10점)일 때만 말한다 — services/stage_names.headline_direction

@@ -6,8 +6,10 @@ import scheduler.jobs as jobs
 from services.competitor_alert import pick_competitor_change, MIN_DELTA
 
 
-def _c(score, name="경쟁사A", ai_basis=True):
+def _c(score, name="경쟁사A", ai_basis=True, synced=True):
     d = {"score": score, "name": name}
+    if synced is not None:
+        d["synced"] = synced          # 2026-12-02: 수집 여부 기록(None=과거 항목처럼 키 없음)
     if ai_basis:
         d["ai_basis"] = True
     return d
@@ -151,3 +153,28 @@ def test_spike_and_new_competitor_alerts_are_off_by_default():
     assert re.search(r'if os\.getenv\("NEW_COMPETITOR_ALERT_ENABLED", "false"\)\.lower\(\) == "true":\s*\n\s*scheduler\.add_job\(\s*\n\s*detect_new_competitors', SRC)
     assert len(re.findall(r"await _detect_competitor_score_spike\(\)", SRC)) == 1
     assert len(re.findall(r"detect_new_competitors,\s*\"cron\"", SRC)) == 1
+
+
+# ── 수집 여부(synced): 척도가 바뀐 점수 차이는 변화가 아니다 (2026-12-02) ─────────────────────
+
+def test_competitor_first_collected_between_scans_is_not_a_rise():
+    # AI 노출은 그대로인데 수집되며 점수가 +20 뛴 경우 — 이전엔 "AI 노출 상승"으로 나갔다
+    assert pick_competitor_change({"c1": _c(65, synced=True)}, {"c1": _c(45, synced=False)}) is None
+    assert pick_competitor_change({"c1": _c(45, synced=False)}, {"c1": _c(65, synced=True)}) is None
+
+
+def test_unknown_collection_state_is_not_compared_but_same_state_is():
+    assert pick_competitor_change({"c1": _c(65)}, {"c1": _c(45, synced=None)}) is None            # 과거 항목(키 없음)
+    assert pick_competitor_change({"c1": _c(65, synced=None)}, {"c1": _c(45, synced=None)}) is None
+    assert pick_competitor_change({"c1": _c(65, synced="yes")}, {"c1": _c(45, synced="yes")}) is None   # bool 이 아니면 모름
+    # 둘 다 수집 전이면 AI 노출 한 항목끼리의 비교라 같은 척도다 — 실제 노출 변화는 알린다
+    assert pick_competitor_change({"c1": _c(62, synced=False)}, {"c1": _c(48, synced=False)}) == ("경쟁사A", "AI 노출 상승")
+    assert pick_competitor_change({"c1": _c(62, synced=True)}, {"c1": _c(48, synced=True)}) == ("경쟁사A", "AI 노출 상승")
+
+
+def test_other_competitors_are_still_alerted_when_one_changed_state():
+    got = pick_competitor_change(
+        {"a": _c(90, "방금수집", synced=True), "b": _c(62, "실제상승", synced=True)},
+        {"a": _c(40, "방금수집", synced=False), "b": _c(48, "실제상승", synced=True)},
+    )
+    assert got == ("실제상승", "AI 노출 상승")           # 큰 폭(+50)이어도 척도가 바뀐 쪽을 건너뛰고 나머지를 본다

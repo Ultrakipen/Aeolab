@@ -2920,7 +2920,7 @@ async def _enrich_scan_background(
                     "score": base_score,
                     "excerpt": "",
                     "breakdown": breakdown,
-                    **score_fields(exp),
+                    **score_fields(exp, comp),
                 }
         except Exception as e:
             _logger.warning(f"competitor_scores scan failed (bg biz={business_id}): {e}")
@@ -3443,7 +3443,7 @@ async def _run_full_scan(scan_id: str, req: ScanRequest):
                         "score": base_score,
                         "excerpt": "",
                         "breakdown": breakdown,
-                        **score_fields(exp),
+                        **score_fields(exp, comp),
                     }
             except Exception as e:
                 _logger.warning(f"competitor_scores scan failed (full biz={req.business_id}): {e}")

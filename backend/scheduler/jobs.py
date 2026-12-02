@@ -959,7 +959,7 @@ async def daily_scan_all():
                                 "score": comp_score,
                                 "excerpt": excerpt,
                                 "region": biz.get("region", ""),
-                                **score_fields(cr),
+                                **score_fields(cr, comp),
                             }
                 except Exception as e:
                     logger.warning(
@@ -4188,6 +4188,10 @@ async def _auto_log_competitor_overtake(
     if gap < 20.0:
         return
     if comp_item is not None and not comp_item.get("ai_basis"):
+        return
+    # 스마트플레이스·리뷰 등을 수집하지 않은 경쟁사의 점수는 AI 노출 한 항목만의 값이다(compute_competitor_score) —
+    # 내 종합 점수와 견줄 수 있는 척도가 아니므로 수집된 경쟁사만 역전 기록·알림 대상이다(2026-12-02).
+    if comp_item is not None and comp_item.get("synced") is not True:
         return
     if STAGE_ORDER.index(stage_code_for_score(comp_score)) <= STAGE_ORDER.index(stage_code_for_score(my_score)):
         return

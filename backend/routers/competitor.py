@@ -1636,7 +1636,7 @@ async def _scan_new_competitor(comp_id: str, comp_name: str, business_id: str, s
             "excerpt": excerpt,
             "breakdown": breakdown,
             "score_estimated": True,
-            **score_fields(_exp),
+            **score_fields(_exp, comp_row.data or {}),
         }
 
         # ── Race condition 방지: Gemini 스캔 완료 후 최신 DB 값 재조회 후 병합 ──

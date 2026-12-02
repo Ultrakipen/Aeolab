@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.test_history_unmeasured_flag import _scan, _run_growth, _OK  # noqa: E402
 
-NEW = {"score": 60.0, "name": "라움", "ai_basis": "recommend_v1", "ai_source": "chatgpt", "ai_model": "gpt-6-luna"}
+NEW = {"score": 60.0, "name": "라움", "ai_basis": "recommend_v1", "ai_source": "chatgpt", "ai_model": "gpt-6-luna", "synced": True}
 LEGACY = {"score": 40.0, "name": "라움"}                       # ai_basis 없음 = 옛 방식(이름을 직접 물은 측정)
 
 
@@ -50,3 +50,10 @@ def test_real_rise_with_same_basis_still_alerts_without_urgency_or_numbers(monke
     r = _run_growth(monkeypatch, scans)
     assert r["headline_type"] == "alert"
     assert "(추정치)" in r["headline"] and "지금 조치가 필요" not in r["headline"] and not any(ch.isdigit() for ch in r["headline"])
+
+
+def test_rise_caused_by_first_collection_is_not_reported_as_a_rise(monkeypatch):
+    # 두 측정 사이에 경쟁사가 처음 수집돼 점수가 뛴 경우(2026-12-02) — AI 노출은 그대로이므로 "올라간 것으로 추정"이라 하지 않는다
+    before = dict(NEW, score=40.0, synced=False)
+    scans = [_with_comp(_scan(1, 50.0, _OK), {"c1": before}), _with_comp(_scan(10, 50.0, _OK), {"c1": NEW})]
+    assert _run_growth(monkeypatch, scans)["headline_type"] != "alert"
