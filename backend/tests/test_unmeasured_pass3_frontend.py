@@ -84,6 +84,9 @@ CASES = {
         {"scan": {"smart_place_completeness_result": {"has_intro": False, "intro_measured": True}}, "biz": {"has_intro": False}},
         {"scan": {"smart_place_completeness_result": {"has_intro": True, "intro_measured": True}}, "biz": {}},
         {"scan": None, "biz": {"has_intro": False}},
+        {"scan": None, "biz": {"has_intro": True, "has_recent_post": True}},                                  # 5: 점검 결과 없음 + 사장님 체크(확인됨)
+        {"scan": {"smart_place_completeness_result": None}, "biz": {"has_intro": False, "has_recent_post": False}},   # 6: 점검 결과 null(운영 최근 스캔의 실제 모양)
+        {"scan": {"smart_place_completeness_result": {"has_intro": False, "intro_measured": True, "has_recent_post": False, "recent_post_measured": True}}, "biz": {}},   # 7: 점검이 읽고 '없음'
     ],
     "card": [
         {"blogMentions": 0, "blogChecked": False},
@@ -126,7 +129,11 @@ def test_a15_unread_intro_is_unknown_unless_the_owner_checked_it(out):
     assert s[1]["introUnmeasured"] is False and s[1]["hasIntro"] is True           # 사장님 체크는 인정
     assert s[2]["introUnmeasured"] is False and s[2]["hasIntro"] is False          # 읽고 없음은 사실 그대로
     assert s[3]["hasIntro"] is True and s[3]["introUnmeasured"] is False
-    assert s[4]["introUnmeasured"] is False and s[4]["hasIntro"] is False          # 점검 결과 자체가 없으면 기존 동작 유지
+    # 2026-12-02: 점검 결과 자체가 없으면(운영 최근 스캔 32건 중 0건이 저장) 사업장의 has_* 기본값 false 는 '없다고 확인'이 아니라 '모름'이다
+    assert s[4]["introUnmeasured"] is True and s[4]["hasIntro"] is False and s[4]["hasRecentPost"] is None
+    assert s[5]["introUnmeasured"] is False and s[5]["hasIntro"] is True and s[5]["hasRecentPost"] is True       # 사장님이 체크했으면 확인된 것
+    assert s[6]["introUnmeasured"] is True and s[6]["hasRecentPost"] is None                                     # null 점검 결과도 같다
+    assert s[7]["introUnmeasured"] is False and s[7]["hasRecentPost"] is False                                   # 점검이 읽고 없음 → 사실 그대로
 
 
 # ── A17 ────────────────────────────────────────────────────────────────────────────────────────────────

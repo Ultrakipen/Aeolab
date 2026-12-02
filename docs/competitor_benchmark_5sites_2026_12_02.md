@@ -442,3 +442,20 @@
 - 검증: 시험 7건(저장된 실제 형태의 점수 상세로 헬퍼 시험), 변이 6종 모두 실패 확인, 전체 2841건, 서버 배포·md5 일치.
 - **현재 운영 영향 없음**: 7개 사업장 모두 최근 스캔에서 블로그 조회가 성공해(excluded에 blog_crank 없음) 화면은 그대로다. 조회가 실제로 실패하는 스캔이 생길 때 "확인 전"이 나온다 — 그 경우의 실제 화면은 아직 본 적 없음(렌더 시험만).
 - **교훈**: 화면이 읽는 필드는 코드 존재가 아니라 **운영에 실제 저장되는지**를 데이터로 확인해야 한다(저장 필드 목록 조회 1회로 잡혔다). 같은 유형 점검 대상: 프런트가 `naver_result`에서 읽는 다른 필드들이 저장되는지(이번에 전수 확인하지는 않았다).
+
+## 28. 저장되지 않는 필드를 읽는 곳 전수 점검 (2026-12-02, 사용자 승인) — 운영 최근 스캔 32건(11-01 이후)·가장 최근 400건 기준
+**방법**: 운영 DB `scan_results`의 JSON 컬럼별 실제 저장 키를 집계(읽기 전용) → 프런트 `app/(dashboard)`·`components/dashboard`·`lib` 등이 변수별로 읽는 키를 코드에서 추출 → 저장되지 않는데 읽는 키를 대조.
+
+| 컬럼 | 저장 안 되는데 읽는 키 | 판정 |
+|---|---|---|
+| `smart_place_completeness_result` | `has_intro`·`has_recent_post`·`intro_measured`·`recent_post_measured`·`has_faq` | **실제 문제(수정함)** — 마지막 저장 2026-08-26(전체 140건), 최근 스캔 32건 중 0건. 점검 결과가 없을 때 사업장 기본값 false 가 "소식 없음"·"소개글 미작성"으로 보였고, 앞서 한 A15 수정은 점검 결과가 있을 때만 작동해 운영 스캔에서는 효과가 없었다 |
+| `naver_result` | `blog_checked`(별도 수정 §27) | 수정함 — 저장되는 `excluded` 신호로 교체 |
+| `naver_result` | `blog_mentions`·`top_blogs`·`keyword_blog_comparison` | **죽은 화면(보류)** — 최근 400건 중 0건 저장 → 해당 블록(`DashboardDetailZone`의 키워드별 블로그 비교·상위 블로그, 조건 검색 카드의 블로그 행)이 지금 운영에서는 그려지지 않는다. 거짓 표시는 아님(안 그려질 뿐). 되살릴지는 기능 결정 |
+| `naver_result` | `is_smart_place`·`review_count`·`avg_rating` | 영향 작음 — 대체값(사업장 `naver_place_id`·리뷰 props)이 있어 화면이 정상 |
+| `kakao_result` | `review_count`·`avg_rating` | 영향 작음 — 같은 대체값 |
+| `gemini_result`·`chatgpt_result`·`google_result`·`website_check_result` | 없음 | 읽는 키는 모두 저장됨 |
+
+- **수정**: `buildSmartPlaceStatus` — 점검 결과(`smart_place_completeness_result`)가 없으면 사업장 체크가 없는 소개글은 `introUnmeasured`, 소식은 `null`(확인 전). 사장님이 체크한 항목은 확인된 것으로 인정, 점검이 읽고 "없음"이면 사실 그대로. 시험 갱신(기존 "점검 결과 없으면 기존 동작 유지" 기대값은 이 데이터로 틀린 전제여서 변경)·변이 4종 확인, 전체 2841건, 서버 배포·md5 일치. 이 값을 쓰는 화면은 이미 null/`introUnmeasured`를 처리한다(점수 근거 카드·SEO 카드·듀얼트랙 카드·가이드 입력).
+- **운영 영향(7곳 재현)**: 소개글·소식 모두 "확인 전"인 사업장 3곳(힐링하우스·법무법인·토스 심사용), 소개글만 사장님 체크로 "작성됨"이고 소식이 "확인 전"인 곳 2곳(대호흑돼지·홍스튜디오), 모두 체크된 곳 1곳(홍뮤직), 점검이 읽은 곳 1곳(하라식당: 소식 "없음"은 점검이 읽은 사실).
+- **알려진 한계**: 설정 화면의 점검이 "소개글 없음"을 읽어 `businesses.has_intro=false`로 저장해도 기본값 false 와 구분되지 않아 "확인 전"으로 보인다(확인된 부정이 사라지는 보수적 쪽). 이를 살리려면 점검 시각·결과를 화면이 읽어야 한다(`smart_place_auto_checked_at` 등) — 미착수.
+- **미확인**: `smart_place_completeness_result`가 8월 26일 이후 저장되지 않는 원인(스캔 경로 변경 또는 점검 비활성화로 추정 — 코드로 확정하지 않음), 위 "죽은 화면"이 의도된 상태인지, 프런트의 다른 JSON 컬럼(`score_breakdown`·`keyword_ranks` 등) 읽기의 전수 점검.

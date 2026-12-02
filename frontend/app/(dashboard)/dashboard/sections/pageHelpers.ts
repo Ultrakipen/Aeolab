@@ -146,10 +146,13 @@ export function buildSmartPlaceStatus(
 ): SmartPlaceStatus {
   const spAuto = scan?.smart_place_completeness_result as Record<string, unknown> | null;
   const recentPostMeasured = spAuto?.recent_post_measured;
+  // 점검 결과 자체가 없는가 — 운영의 최근 스캔은 이 값을 저장하지 않는다(마지막 저장 2026-08-26, 최근 스캔 32건 중 0건).
+  // 이때 사업장의 has_* 기본값(false)은 "없다고 확인"이 아니라 "아직 모름"이다(2026-12-02).
+  const noAutoCheck = !spAuto || typeof spAuto !== "object";
 
   // 자동 크롤링 결과 (IP 차단 시 recent_post_measured=false)
   let hasRecentPost: boolean | null =
-    recentPostMeasured === false
+    recentPostMeasured === false || (noAutoCheck && !biz.has_recent_post)
       ? null
       : (!!(spAuto?.has_recent_post) || !!(biz.has_recent_post));
 
@@ -176,7 +179,7 @@ export function buildSmartPlaceStatus(
     hasFaq:       !!(spAuto?.has_faq)   || !!(biz.has_faq),
     hasIntro,
     // 점검이 소개글을 읽지 못했고(intro_measured=false) 사장님 체크도 없으면 "작성 안 함"이 아니라 확인 전이다(소식과 같은 규칙, 2026-12-02)
-    introUnmeasured: spAuto?.intro_measured === false && !hasIntro,
+    introUnmeasured: (noAutoCheck || spAuto?.intro_measured === false) && !hasIntro,
     hasRecentPost,
     hasWebsite:   isIndependentWebsite(biz.website_url),
     recentPostConfirmedAt,
