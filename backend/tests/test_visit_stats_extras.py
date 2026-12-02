@@ -70,7 +70,7 @@ def test_excluding_browser_also_removes_actions_and_times():
     send(c)
     send(c, kind="action", name="trial_start", path="/trial")
     send(c, kind="time", seconds=5, path="/")
-    send(c, exclude=True)
+    send(c, exclude=True, token="admin" + "x" * 40)
     send(c, kind="action", name="trial_start", path="/trial")
     send(c, kind="time", seconds=5, path="/")
     assert rows() == [] and table("visit_actions") == [] and table("page_times") == []

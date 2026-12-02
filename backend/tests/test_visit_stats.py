@@ -122,9 +122,36 @@ def test_admin_browser_exclude_request_only_removes_own_rows():
     c = client()
     send(c)
     send(c, vid=VID2)
-    send(c, exclude=True)
+    send(c, exclude=True, token="admin" + "x" * 40)
     send(c)
     assert [r["visitor_id"] for r in rows()] == [VID2]
+
+
+def test_exclude_request_without_admin_proof_is_rejected_and_stores_nothing():
+    # 2026-12-02 보안 점검: 로그인 없이·일반 회원 토큰·위조 토큰으로는 제외 목록에 행을 만들 수 없다
+    c = client()
+    send(c)
+    for extra in ({}, {"token": "member" + "x" * 40}, {"token": "forged" + "x" * 40}, {"token": 123}, {"token": "short"}):
+        for i in range(3):
+            send(c, vid=f"c1b2c3d4-0000-4000-8000-00000000010{i}", exclude=True, **extra)
+    send(c, vid=VID, exclude=True)
+    conn = sqlite3.connect(visit_store.db_path())
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM excluded_visitors").fetchone()[0] == 0
+    finally:
+        conn.close()
+    assert [r["visitor_id"] for r in rows()] == [VID]                      # 기존 기록도 그대로
+    assert visits._stats["exclude_rejected"] == 16 and visits._stats["excluded"] == 0
+
+
+def test_exclude_request_with_admin_token_is_recorded():
+    c = client()
+    send(c, exclude=True, token="admin" + "x" * 40)
+    conn = sqlite3.connect(visit_store.db_path())
+    try:
+        assert [r[0] for r in conn.execute("SELECT visitor_id FROM excluded_visitors")] == [VID]
+    finally:
+        conn.close()
 
 
 def test_invalid_token_is_recorded_as_guest():

@@ -30,3 +30,10 @@ def test_funnel_events_are_actually_called():
     }
     for path, call in calls.items():
         assert call in read(path), (path, call)
+
+
+def test_exclude_request_carries_the_login_token():
+    # 2026-12-02 보안 점검: 서버는 관리자 토큰이 있는 제외 요청만 받는다 — 프런트가 토큰을 싣지 않으면 관리자 브라우저가 제외되지 않는다
+    import os
+    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "frontend", "lib", "visit.ts"), encoding="utf-8").read()
+    assert "post({ vid, exclude: true, token })" in src and "accessToken().then" in src

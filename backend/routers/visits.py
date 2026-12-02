@@ -114,8 +114,15 @@ async def collect_visit(request: Request):
             _note("invalid")
             return done
         if body.get("exclude") is True:
-            # 관리자 화면을 연 브라우저 — 자기 id(난수)의 기록만 지울 수 있다
-            await asyncio.to_thread(visit_store.exclude_visitor, vid)
+            # 관리자 화면을 연 브라우저 — 관리자 이메일로 검증된 로그인에서만 받는다(2026-12-02 보안 점검).
+            # 검증이 없으면 누구나 임의의 id 로 제외 목록에 행을 쌓을 수 있다(Origin 은 위조 가능).
+            _tok = body.get("token")
+            _email = await _verified_email(_tok) if isinstance(_tok, str) and 20 < len(_tok) <= 4096 else None
+            if _email and _email in _excluded_emails():
+                await asyncio.to_thread(visit_store.exclude_visitor, vid)
+                _note("excluded")
+            else:
+                _note("exclude_rejected")
             return done
         path = visit_store.clean_path(body.get("path"))
         if not path or path == "/admin" or path.startswith("/admin/"):

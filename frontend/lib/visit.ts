@@ -172,7 +172,8 @@ export function excludeThisBrowser(force = false): void {
   const flag = optOutFlag();
   if (flag === "1" || (flag === "0" && !force)) return;
   const vid = visitorId();
-  if (setFlag("1")) post({ vid, exclude: true });
+  // 서버는 관리자 로그인 토큰이 있는 제외 요청만 받는다(없으면 누구나 제외 목록을 채울 수 있다). 관리자 화면은 로그인 상태다.
+  if (setFlag("1")) void accessToken().then((token) => post({ vid, exclude: true, token }));
 }
 
 /** 시험용으로 다시 포함. 서버가 옛 id 를 계속 막으므로 새 id 를 만든다. */
