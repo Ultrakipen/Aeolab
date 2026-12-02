@@ -36,7 +36,7 @@ import { calcScoreVariation } from "@/lib/scoreVariation";
 import { isIndependentWebsite, type SmartPlaceStatus } from "./pageHelpers";
 import type { MissingItem } from "@/types/diagnosis";
 import type { WebsiteCheckResult } from "@/types";
-import { isNaverUnmeasured } from "@/lib/naverMeasure";
+import { isNaverUnmeasured, isBlogLookupFailed } from "@/lib/naverMeasure";
 
 interface ActionLog {
   action_type: string;
@@ -445,7 +445,7 @@ export default function DashboardDetailZone({
                   : undefined
               }
               blogMentions={naverResult?.blog_mentions ?? undefined}
-              blogChecked={naverResult?.blog_checked}
+              blogChecked={isBlogLookupFailed(naverResult, scan.score_breakdown) ? false : undefined}
             />
           )}
           {["basic", "startup", "pro", "biz", "enterprise"].includes(plan) && accessToken && (

@@ -82,6 +82,8 @@ interface Props {
   category: string;
   /** blog_analyzer.py에서 오는 블로그 발견 수 (AI탭 UGC 신호) */
   blogMentionCount?: number;
+  /** false = 최근 측정에서 블로그 조회 실패 — 0건은 '없음'이 아니라 '모름' */
+  blogChecked?: boolean;
   /** businesses.keywords 길이 — 0이면 키워드 등록 유도 분기 노출 */
   keywordCount?: number;
 }
@@ -90,7 +92,7 @@ function isUnavailable(res: ApiResponse): res is AiTabPreviewUnavailable {
   return (res as AiTabPreviewUnavailable).available === false;
 }
 
-export default function AiTabPreviewCard({ bizId, subscriptionPlan, category, blogMentionCount, keywordCount }: Props) {
+export default function AiTabPreviewCard({ bizId, subscriptionPlan, category, blogMentionCount, blogChecked, keywordCount }: Props) {
   const [data, setData] = useState<AiTabPreviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
@@ -650,6 +652,11 @@ export default function AiTabPreviewCard({ bizId, subscriptionPlan, category, bl
                       <>
                         <span className="text-base font-bold text-amber-700">{blogMentionCount}건</span>
                         <span className="block text-sm text-gray-600 mt-0.5">5건 이상 권장</span>
+                      </>
+                    ) : blogChecked === false ? (
+                      <>
+                        <span className="text-sm text-gray-600">확인 전</span>
+                        <span className="block text-sm text-gray-600 mt-0.5">이번 측정에서 조회하지 못했습니다</span>
                       </>
                     ) : (
                       <>

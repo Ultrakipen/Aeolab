@@ -9,6 +9,8 @@ interface NaverSeoBaseCardProps {
   hasReservation: boolean | null;
   photoCount: number | null;
   blogMentionCount: number;
+  /** false = 최근 측정에서 블로그 조회에 실패해 blogMentionCount 0 은 '없음'이 아니라 '모름'이다(scan naver_result.blog_checked) */
+  blogChecked?: boolean;
   eligibility: "active" | "likely" | "inactive";
   naverPlaceId?: string | null;
   /** checklist_overrides.__photo_sufficient — 사진 탭 차단 시 사용자 직접 확인값 */
@@ -64,6 +66,7 @@ export default function NaverSeoBaseCard({
   hasReservation,
   photoCount,
   blogMentionCount,
+  blogChecked,
   eligibility,
   naverPlaceId,
   photoSufficient,
@@ -115,8 +118,12 @@ export default function NaverSeoBaseCard({
   ];
 
   // 블로그 언급 배지
+  // 조회에 실패한 측정의 0건은 '없음'이 아니라 '확인 전'이다(2026-12-02, 조건 검색 카드와 같은 규칙). 표식이 없는 옛 결과(undefined)는 기존대로.
+  const blogUnknown = blogChecked === false && blogMentionCount === 0;
   const blogBadge =
-    blogMentionCount === 0
+    blogUnknown
+      ? { color: "bg-gray-100 text-gray-600", label: "확인 전" }
+      : blogMentionCount === 0
       ? { color: "bg-amber-100 text-amber-700", label: "AI탭 소스 없음" }
       : blogMentionCount <= 5
       ? { color: "bg-yellow-100 text-yellow-700", label: "AI탭 소스 부족" }
@@ -234,7 +241,7 @@ export default function NaverSeoBaseCard({
       <div className="mt-3 pt-3 border-t border-emerald-200">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <span className="text-sm text-gray-800 inline-flex items-center gap-1.5"><FileEdit className="w-4 h-4 shrink-0" aria-hidden="true" />블로그 후기 언급 {blogMentionCount}건</span>
+            <span className="text-sm text-gray-800 inline-flex items-center gap-1.5"><FileEdit className="w-4 h-4 shrink-0" aria-hidden="true" />블로그 후기 언급 {blogUnknown ? "확인 전" : `${blogMentionCount}건`}</span>
             <p className="text-sm text-gray-600 mt-0.5 leading-snug">네이버 AI탭은 블로그 후기를 답변 소스로 활용합니다</p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">

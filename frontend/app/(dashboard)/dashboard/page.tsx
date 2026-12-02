@@ -32,7 +32,7 @@ import DashboardEvidencePreview from "@/components/dashboard/DashboardEvidencePr
 import BasicTrialBanner from "@/components/dashboard/BasicTrialBanner";
 import { IneligibleBusinessNotice } from "@/components/dashboard/IneligibleBusinessNotice";
 import { CATEGORY_LABEL } from "@/lib/categories";
-import { isNaverUnmeasured, pickLastGoodNaver, type LastGoodNaver, type NaverResultLike } from "@/lib/naverMeasure";
+import { isNaverUnmeasured, isBlogLookupFailed, pickLastGoodNaver, type LastGoodNaver, type NaverResultLike } from "@/lib/naverMeasure";
 import { getKeywordRankState } from "@/lib/keywordExposure";
 import {
   SCAN_DAILY_LIMITS,
@@ -636,6 +636,7 @@ export default async function DashboardPage({
                 photoCategories={photoCategories}
                 photoGuides={photoGuides}
                 blogMentionCount={bizBase?.blog_mention_count ?? 0}
+                blogChecked={isBlogLookupFailed(latestScan?.naver_result as { blog_checked?: boolean } | null | undefined, latestScan?.score_breakdown) ? false : undefined}
                 reviewCount={bizBase.review_count ?? 0}
                 hasIntro={smartPlaceStatus.introUnmeasured ? null : smartPlaceStatus.hasIntro}
                 hasRecentPost={smartPlaceStatus.hasRecentPost}

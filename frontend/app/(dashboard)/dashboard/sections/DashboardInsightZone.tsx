@@ -65,6 +65,8 @@ interface Props {
   photoCategories: Record<string, number> | null;
   photoGuides: Record<string, PhotoGuideItem> | null;
   blogMentionCount?: number;
+  /** false = 최근 측정에서 블로그 조회 실패(0건은 '모름') */
+  blogChecked?: boolean;
   reviewCount?: number;
   hasIntro?: boolean | null;
   hasRecentPost?: boolean | null;
@@ -146,6 +148,7 @@ export default function DashboardInsightZone({
   photoCategories,
   photoGuides,
   blogMentionCount,
+  blogChecked,
   reviewCount,
   hasIntro,
   hasRecentPost,
@@ -176,6 +179,7 @@ export default function DashboardInsightZone({
         subscriptionPlan={subscriptionPlan}
         category={category}
         blogMentionCount={blogMentionCount}
+        blogChecked={blogChecked}
         keywordCount={keywordCount}
       />
     </CollapsibleSub>
@@ -207,6 +211,7 @@ export default function DashboardInsightZone({
         hasReservation={hasReservation ?? null}
         photoCount={photoCount ?? null}
         blogMentionCount={blogMentionCount ?? 0}
+        blogChecked={blogChecked}
         eligibility={briefingMeta?.eligibility ?? "inactive"}
         naverPlaceId={naverPlaceId}
         photoSufficient={photoSufficient}

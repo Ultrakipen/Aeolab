@@ -19,6 +19,21 @@ export function isNaverUnmeasured(result: NaverResultLike | null | undefined): b
   return result.captcha_detected === true || !!result.error || result.quota_skipped === true;
 }
 
+/**
+ * 블로그 언급 조회에 실패한 스캔인지 — 이때 blog_mentions 0 은 "없음"이 아니라 "모름"이다 (2026-12-02).
+ * 백엔드는 조회 실패 시 점수에서 blog_crank 를 0점이 아니라 제외하고 `score_breakdown.track1_detail.excluded` 에 저장한다
+ * (score_engine `_is_blog_unmeasured`). `naver_result.blog_checked` 는 스캔 행에 저장되지 않는다(운영 최근 스캔 40건 중 0건) —
+ * 그 필드만 읽던 화면은 실패를 구분하지 못했다. 둘 다 본다(옛 저장 형태가 있을 때를 대비).
+ */
+export function isBlogLookupFailed(
+  naverResult: { blog_checked?: boolean | null } | null | undefined,
+  scoreBreakdown: unknown,
+): boolean {
+  const detail = (scoreBreakdown as { track1_detail?: { excluded?: unknown } } | null | undefined)?.track1_detail;
+  if (Array.isArray(detail?.excluded) && (detail!.excluded as unknown[]).includes("blog_crank")) return true;
+  return naverResult?.blog_checked === false;
+}
+
 /** 이전 스캔 중 네이버 측정이 성공했던 가장 최근 결과 — 이번 측정이 실패했을 때 날짜와 함께 보여준다 */
 export interface LastGoodNaver {
   measuredAt: string;
