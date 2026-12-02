@@ -430,6 +430,8 @@ cd backend && source venv/bin/activate && uvicorn main:app --reload --port 8000
 | `online_mentions` | 20% | 블로그·뉴스·미디어 언급 |
 | `google_presence` | 20% | Google AI Overview — Serper.dev 실시간 실측, 신뢰도 높아 10%→20% 상향(2026-06-23) |
 
+> **⚠️ 키워드 순위(`keyword_search_rank`)는 실제 점수에 들어가지 않는다 (2026-12-03 확인)** — 위 표의 25/30/35%는 엔진이 순위를 입력으로 받을 때의 가중치일 뿐, 어떤 호출 지점도 순위를 넘기지 않는다(점수 계산 뒤 04:00/04:30 별도 잡이 같은 스캔 행에 순위를 채우고 점수는 재계산하지 않음). 그래서 모든 정기 스캔의 `track1_detail.excluded`에 `keyword_search_rank`가 있고 나머지 항목이 100%로 재정규화된다. 공개 안내(`score-guide`·`how-it-works`·`ScoreMethodChangeNote`)도 "순위는 점수에 넣지 않고 따로 보여드린다"로 같은 사실이다. 점수에 넣기로 정하면 공개 안내 3곳·이 표·`tests/test_keyword_rank_not_in_score.py`를 함께 바꾸고 전 사업장 점수 변동을 유명 가게로 대조할 것(엔진 실측: 순위 1위 84.1 / 없음 77.9 / 첫 화면 밖 56.3).
+
 ### 개편 이력 및 핵심 규칙
 
 - v3.0(단일 `NAVER_TRACK_WEIGHTS` 6항목) → **v3_1(그룹별 6항목, 항목명도 재편)** → v3.2/v3.3도 존재, `SCORE_MODEL_VERSION` 환경변수로 토글

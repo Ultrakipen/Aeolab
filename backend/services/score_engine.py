@@ -1284,6 +1284,8 @@ def get_weights_for_context(context: str) -> dict:
 # ════════════════════════════════════════════════════════════════
 
 # 그룹별 6항목 가중치 (Track1 = 100% 기준, 합계 1.0 검증 필수)
+# 주의(2026-12-03): keyword_search_rank 는 엔진이 순위(scan_result['keyword_ranks'])를 입력으로 받을 때의 가중치다. 어떤 호출 지점도 순위를 넘기지 않아
+# 실제 점수에는 들어가지 않는다(공개 안내 '순위는 점수에 넣지 않는다'와 같음) — tests/test_keyword_rank_not_in_score.py 가 지킨다.
 NAVER_TRACK_WEIGHTS_V3_1: dict[str, dict[str, float]] = {
     "ACTIVE": {
         "keyword_search_rank":      0.25,  # Playwright 실측 키워드 순위 (Phase A-2 신규)
