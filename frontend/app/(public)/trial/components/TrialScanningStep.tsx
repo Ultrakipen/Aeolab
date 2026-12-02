@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Search, Check, Lightbulb } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search, Lightbulb } from "lucide-react";
 import { trackTrialScanAbort } from "@/lib/analytics";
 import type { TrialScanningStepProps } from "./TrialSharedTypes";
 
 /**
  * Trial — 스캐닝 진행 화면 (Step: scanning)
  *
- * 부모 page.tsx 가 scanStep 인덱스를 600ms 간격으로 증가시킴.
- * 본 컴포넌트는 SCAN_STEPS 라벨을 단계별 색으로 표시만 한다.
+ * 서버는 측정이 끝날 때 한 번에 응답하므로 화면은 항목별 실제 진행을 알 수 없다(2026-12-02).
+ * 예전에는 부모가 4초마다 올리는 scanStep 으로 앞 단계를 "…완료"·✓ 로 바꿔 보였는데, 실제로 끝났는지와 무관한 표시였다.
+ * 그래서 이 화면은 "이번 측정에 포함되는 항목"(진행 표시 없음)과 실제 경과 시간만 보여준다.
+ * scanStep 은 이탈 계측(trackTrialScanAbort)에만 쓴다.
  */
 export default function TrialScanningStep({
   scanStep,
@@ -19,6 +21,13 @@ export default function TrialScanningStep({
   briefingCategory = undefined,
 }: TrialScanningStepProps) {
   // 스캔 중 페이지를 벗어나는 이탈 계측 (스캔 완료 시 이 컴포넌트가 언마운트되어 리스너가 제거됨)
+  const [elapsedSec, setElapsedSec] = useState(0);
+  useEffect(() => {
+    const startedAt = Date.now();
+    const id = setInterval(() => setElapsedSec(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const elapsedLabel = `${Math.floor(elapsedSec / 60)}:${String(elapsedSec % 60).padStart(2, "0")}`;
   const stepRef = useRef(scanStep);
   useEffect(() => {
     stepRef.current = scanStep;
@@ -58,43 +67,21 @@ export default function TrialScanningStep({
         을<br />
         네이버에서 검색하고 ChatGPT에게 50번 물어보고 있습니다
       </p>
-      <p className="text-sm text-slate-500 mb-8">단계별로 진행 중이에요</p>
+      <p className="text-sm text-slate-600 mb-8" aria-live="off">
+        경과 시간 <span className="font-semibold tabular-nums text-slate-800">{elapsedLabel}</span> · 측정이 끝나면 결과가 자동으로 나타납니다
+      </p>
 
-      {/* 스캔 단계 목록 */}
-      <div className="max-w-sm mx-auto space-y-2 text-left">
-        {scanSteps.map((s, i) => (
-          <div
-            key={i}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-              i < scanStep
-                ? "bg-emerald-50 text-emerald-700"
-                : i === scanStep
-                  ? "bg-blue-50 text-blue-700 font-semibold shadow-sm"
-                  : "text-slate-400"
-            }`}
-          >
-            <span className="shrink-0 w-5 h-5 flex items-center justify-center">
-              {i < scanStep ? (
-                <Check className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-              ) : i === scanStep ? (
-                <span
-                  className="w-4 h-4 border-2 border-blue-400 border-t-blue-600 rounded-full animate-spin inline-block"
-                  aria-hidden="true"
-                />
-              ) : (
-                <span
-                  className="w-3 h-3 rounded-full bg-slate-200 inline-block"
-                  aria-hidden="true"
-                />
-              )}
-            </span>
-            <span className="text-base">
-              {i < scanStep
-                ? s.replace(/중\.{2,3}$/, "완료")
-                : s}
-            </span>
-          </div>
-        ))}
+      {/* 이번 측정에 포함되는 항목 — 항목별 진행 상태는 알 수 없어 표시하지 않는다 */}
+      <div className="max-w-sm mx-auto text-left rounded-xl bg-slate-50 px-4 py-4">
+        <p className="text-sm font-semibold text-slate-700 mb-2">이번 측정에 포함되는 항목</p>
+        <ul className="space-y-1.5">
+          {scanSteps.map((s, i) => (
+            <li key={i} className="flex items-start gap-2 text-base text-slate-700">
+              <span className="shrink-0 mt-2 w-1.5 h-1.5 rounded-full bg-slate-400 inline-block" aria-hidden="true" />
+              <span className="break-keep">{s.replace(/\s*중\.{2,3}$/, "")}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* 체험 스캔 범위 안내 (ACTIVE 업종) */}
