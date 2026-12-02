@@ -15,7 +15,7 @@ service_unification_v1.0.md §4.1 / §5.3 측정 환경 표준화 적용
   재사용해 Playwright 요청을 키워드당 3건→2건으로 줄인다(약 33% 감소, 로봇배제 위반 요소 제거).
 
 측정 환경 (재현성 보장):
-  - 위치: 서버 IP (서울 기준 가정 — 측정 환경은 measurement_context에 기록)
+  - 위치: 서버 IP (프록시 미사용이면 서버가 있는 곳 — 서울이라고 확인된 적 없음, 사용자 화면에도 위치를 단정하지 않는다. 측정 환경은 measurement_context에 기록)
   - 디바이스: User-Agent 분리 (PC Chrome / 모바일 iPhone)
   - 비로그인
   - 측정 시각

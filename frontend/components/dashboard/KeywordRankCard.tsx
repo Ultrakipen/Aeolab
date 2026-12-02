@@ -394,7 +394,7 @@ export default function KeywordRankCard({
         <p className="font-semibold text-blue-900">측정 조건</p>
         <ul className="space-y-0.5 text-blue-700">
           <li>· <span className="font-medium">검색어</span>: 등록 키워드{keywords.length > 0 ? ` ${keywords.length}개` : ""} 각각 측정 — 키워드에 지역명이 없으면 사업장 지역을 앞에 붙입니다. 아래 표에 실제 검색어 표시</li>
-          <li>· <span className="font-medium">검색 위치</span>: 서울 기준 서버 IP (비로그인, 개인화 없음)</li>
+          <li>· <span className="font-medium">검색 환경</span>: 서버에서 로그인 없이 측정합니다 — 내 휴대폰·위치에서 보는 화면과 순위가 다를 수 있습니다</li>
           <li>· <span className="font-medium">순위 범위</span>: 검색 첫 화면에 나오는 가게 카드(보통 5~13곳) 순서, <span className="font-medium">광고 제외</span> 기준 — 첫 화면에 없으면 &apos;첫 화면 밖&apos;으로 표시합니다(네이버에 없다는 뜻이 아니라 그 아래 순위는 확인하지 않았다는 뜻입니다). 화면에서는 위에 광고가 몇 칸 있어 더 아래에 보일 수 있습니다</li>
           <li>· <span className="font-medium">PC</span> = 네이버 PC 통합검색 &nbsp;·&nbsp; <span className="font-medium">모바일</span> = 네이버 모바일 통합검색 &nbsp;·&nbsp; <span className="font-medium">플레이스</span> = 네이버 지역 검색 상위 5곳(그 아래는 확인하지 않음)</li>
         </ul>
@@ -614,7 +614,7 @@ export default function KeywordRankCard({
           )}
           <p className="text-sm text-gray-600">
             ※ 키워드 순위는 측정 시점·기기·검색 환경에 따라 달라질 수 있습니다.
-            AEOlab은 서울 기준 비로그인 PC/모바일로 측정합니다.
+            AEOlab은 서버에서 로그인 없이 PC/모바일로 측정합니다.
           </p>
           <p className="text-sm text-blue-700 font-medium">
             플레이스 탭 순위가 오를수록 네이버 AI 브리핑·AI탭 노출 가능성도 함께 높아집니다.

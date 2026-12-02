@@ -727,12 +727,22 @@ def _competitor_chart(biz_name: str, my_total: float, competitors: list) -> tupl
     return d, my_rank, len(entries)
 
 
+def _measured_entries(entries: list) -> list:
+    """측정이 성공한 기록만 — `error`가 있는 행(접속 실패·차단·화면 읽기 실패)은 순위가 없어도 '순위권 밖'이 아니다(화면과 같은 기준)."""
+    return [v for v in entries if isinstance(v, dict) and not v.get("error")]
+
+
 def _rank_info(entries: list, key: str) -> tuple[str, str, str]:
     """(표시텍스트, 텍스트색, 배경색) 반환.
     naver_keyword_rank.py는 pc_rank/mobile_rank/place_rank 키로 저장하므로
-    key="pc_rank" 형태로 호출해야 함. None 값은 미노출로 처리."""
+    key="pc_rank" 형태로 호출해야 함.
+    2026-12-02: 측정 실패(error)만 있으면 '확인 전', 측정은 됐는데 순위가 없으면 '첫 화면 밖'(미노출·빨강으로 쓰지 않는다 —
+    '미노출'은 네이버에 없다는 말로 읽히고, 실패를 순위권 밖으로 단정하게 된다)."""
+    measured = _measured_entries(entries)
+    if not measured:
+        return "확인 전", "#4b5563", "#f3f4f6"
     nums = []
-    for v in entries:
+    for v in measured:
         try:
             val = v.get(key)
             if val is None:
@@ -743,7 +753,7 @@ def _rank_info(entries: list, key: str) -> tuple[str, str, str]:
         except (TypeError, ValueError):
             pass
     if not nums:
-        return "미노출", "#991b1b", "#fef2f2"
+        return "첫 화면 밖", "#4b5563", "#f3f4f6"
     avg = sum(nums) / len(nums)
     if avg <= 10:
         return f"{avg:.0f}위", "#166534", "#dcfce7"
@@ -1358,7 +1368,7 @@ def generate_pdf_report(
                     Paragraph(pc_txt,  _rank_cell_ps(pc_fg)),
                     Paragraph(mob_txt, _rank_cell_ps(mob_fg)),
                     Paragraph(pl_txt,  _rank_cell_ps(pl_fg)),
-                    Paragraph(str(len(entries)) + "회", _rank_cell_ps("#374151")),
+                    Paragraph(str(len(_measured_entries(entries))) + "회", _rank_cell_ps("#374151")),
                 ])
 
                 # 순위 셀 배경색 동적 적용
@@ -1371,9 +1381,10 @@ def generate_pdf_report(
             story.append(kw_t)
             story.append(Spacer(1, 4))
             story.append(Paragraph(
-                "【미노출 기준】 검색 순위 20위 밖이거나 측정 데이터가 없는 경우 '미노출'로 표시됩니다. "
-                "PC = 네이버 통합검색  ·  모바일 = 네이버 모바일 통합검색  ·  플레이스 = 네이버 플레이스 탭. "
-                "서울 기준 서버 IP(비로그인)로 측정하므로 실제 개인 환경과 다를 수 있습니다.",
+                "【표시 기준】 검색 첫 화면(보통 5~13곳, 광고 제외)에서 확인되지 않으면 '첫 화면 밖'으로 표시합니다(네이버에 없다는 뜻이 아닙니다). "
+                "측정에 실패한 경우는 '확인 전'으로 표시합니다. "
+                "PC = 네이버 통합검색  ·  모바일 = 네이버 모바일 통합검색  ·  플레이스 = 네이버 지역 검색 상위 5곳. "
+                "서버에서 로그인 없이 측정하므로 내 휴대폰·위치에서 보는 화면과 다를 수 있습니다.",
                 S["small"],
             ))
             story.append(Spacer(1, 8))

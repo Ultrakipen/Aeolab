@@ -407,7 +407,7 @@ export default function HowItWorksPage() {
 
           <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 mt-3">
             <p className="text-sm text-amber-900 leading-relaxed">
-              ※ 측정 시점·기기·로그인 상태에 따라 달라질 수 있습니다. AEOlab은 서울 기준 비로그인 PC/모바일로 측정합니다.
+              ※ 측정 시점·기기·로그인 상태에 따라 달라질 수 있습니다. AEOlab은 서버에서 로그인 없이 PC/모바일로 측정합니다.
             </p>
           </div>
           <p className="text-sm text-gray-600 mt-2">
@@ -685,7 +685,7 @@ export default function HowItWorksPage() {
 
           <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-sm text-gray-600 leading-relaxed break-keep">
             <strong>면책:</strong> 키워드 순위·AI 언급 횟수 등 모든 변동 데이터는 측정 시점·기기·로그인 상태에 따라 달라질 수 있습니다.
-            AEOlab은 서울 기준 비로그인 PC/모바일로 측정합니다. 네이버 검색 순위·AI 브리핑 노출은 네이버가 정한 기준이며 보장되지 않습니다.
+            AEOlab은 서버에서 로그인 없이 PC/모바일로 측정합니다. 네이버 검색 순위·AI 브리핑 노출은 네이버가 정한 기준이며 보장되지 않습니다.
           </div>
         </section>
 
