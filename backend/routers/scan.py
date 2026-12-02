@@ -2860,6 +2860,8 @@ async def _enrich_scan_background(
             )
         except Exception as e:
             _logger.warning(f"smart_place_auto_checked_at update failed (bg): {e}")
+        from services.smart_place_measured import save_smart_place_measured
+        await save_smart_place_measured(supabase, execute, business_id, smart_place_check)
 
     # ── 1.5 네이버 플레이스 통계 동기화 (review_count/avg_rating 자동 갱신) ─────
     naver_place_id_bg = (biz or {}).get("naver_place_id", "") or ""
@@ -3645,6 +3647,8 @@ async def _run_full_scan(scan_id: str, req: ScanRequest):
                 )
             except Exception as e:
                 _logger.warning(f"smart_place update failed: {e}")
+            from services.smart_place_measured import save_smart_place_measured
+            await save_smart_place_measured(supabase, execute, req.business_id, smart_place_check)
 
         # ai_citations 저장 (언급 여부 관계없이 모든 플랫폼 저장)
         # mention_format 판정은 naver_scanner의 공유 헬퍼로 통합(2026-07-18)

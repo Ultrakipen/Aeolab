@@ -132,6 +132,34 @@ export interface SmartPlaceStatus {
   hasRecentPost: boolean | null;  // null = 차단으로 측정 불가
   hasWebsite: boolean;
   recentPostConfirmedAt?: string | null;
+  /** 점검 카드·수동 측정의 측정값을 쓴 경우 그 측정 시각(ISO) — 화면이 "N일 전 점검 기준"으로 보여 준다. 쓰지 않았으면 null */
+  measuredAt?: string | null;
+}
+
+/** businesses.smart_place_measured — 측정에 성공한 항목만 값과 측정 시각을 가진다(키가 없으면 모름). */
+export interface SmartPlaceMeasured {
+  measured_at?: string | null;
+  has_intro?: boolean | null;
+  has_recent_post?: boolean | null;
+}
+
+/** 측정값을 믿는 기간(일). 근거 있는 값이 아니라 제안값 — "최근 소식" 같은 항목은 시간이 지나면 낡는다. 지나면 다시 '확인 전'. */
+export const SMART_PLACE_MEASURED_MAX_AGE_DAYS = 30;
+
+/** 측정 시각을 "12/3"처럼 한국 날짜로(서버·브라우저 시간대와 무관). 읽을 수 없으면 빈 문자열. */
+export function formatMeasuredDay(iso: string | null | undefined): string {
+  const t = iso ? new Date(iso) : null;
+  if (!t || !Number.isFinite(t.getTime())) return "";
+  return t.toLocaleDateString("ko-KR", { month: "numeric", day: "numeric", timeZone: "Asia/Seoul" }).replace(/\.\s*/g, "/").replace(/\/$/, "");
+}
+
+/** 측정 시각이 유효(미래가 아니고 기간 안)이면 경과 일수, 아니면 null. 시각이 없거나 읽을 수 없으면 null(믿지 않는다). */
+export function smartPlaceMeasuredAgeDays(m: SmartPlaceMeasured | null | undefined, nowMs: number = Date.now()): number | null {
+  const t = m?.measured_at ? new Date(m.measured_at).getTime() : NaN;
+  if (!Number.isFinite(t)) return null;
+  const days = (nowMs - t) / 86_400_000;
+  if (days < 0 || days > SMART_PLACE_MEASURED_MAX_AGE_DAYS) return null;
+  return days;
 }
 
 export function buildSmartPlaceStatus(
@@ -142,19 +170,28 @@ export function buildSmartPlaceStatus(
     has_recent_post?: boolean | null;
     website_url?: string | null;
     checklist_overrides?: Record<string, unknown> | null;
+    smart_place_measured?: SmartPlaceMeasured | null;
   },
+  nowMs: number = Date.now(),
 ): SmartPlaceStatus {
   const spAuto = scan?.smart_place_completeness_result as Record<string, unknown> | null;
   const recentPostMeasured = spAuto?.recent_post_measured;
+  // 스캔에 점검 결과가 없을 때만, 사업장에 따로 저장된 측정값(점검 카드·수동 측정)을 쓴다 — 기간 안일 때만(smartPlaceMeasuredAgeDays)
+  const measuredAge = smartPlaceMeasuredAgeDays(biz.smart_place_measured, nowMs);
+  const sm = !spAuto || typeof spAuto !== "object" ? (measuredAge !== null ? biz.smart_place_measured : null) : null;
+  const smPost = typeof sm?.has_recent_post === "boolean" ? sm.has_recent_post : undefined;
+  const smIntro = typeof sm?.has_intro === "boolean" ? sm.has_intro : undefined;
   // 점검 결과 자체가 없는가 — 운영의 최근 스캔은 이 값을 저장하지 않는다(마지막 저장 2026-08-26, 최근 스캔 32건 중 0건).
   // 이때 사업장의 has_* 기본값(false)은 "없다고 확인"이 아니라 "아직 모름"이다(2026-12-02).
   const noAutoCheck = !spAuto || typeof spAuto !== "object";
 
   // 자동 크롤링 결과 (IP 차단 시 recent_post_measured=false)
   let hasRecentPost: boolean | null =
-    recentPostMeasured === false || (noAutoCheck && !biz.has_recent_post)
-      ? null
-      : (!!(spAuto?.has_recent_post) || !!(biz.has_recent_post));
+    smPost !== undefined
+      ? smPost   // 측정에 성공했으므로 없음(false)도 "없음"으로 말한다
+      : recentPostMeasured === false || (noAutoCheck && !biz.has_recent_post)
+        ? null
+        : (!!(spAuto?.has_recent_post) || !!(biz.has_recent_post));
 
   // 수동 확인 대체 (90일 만료 체크)
   if (!hasRecentPost) {
@@ -174,12 +211,13 @@ export function buildSmartPlaceStatus(
   const overrides = biz.checklist_overrides ?? {};
   const recentPostConfirmedAt = (overrides['__recent_post_confirmed_at'] as string | null | undefined) ?? null;
 
-  const hasIntro = !!(spAuto?.has_intro) || !!(biz.has_intro);
+  const hasIntro = !!(spAuto?.has_intro) || !!(biz.has_intro) || smIntro === true;
   return {
     hasFaq:       !!(spAuto?.has_faq)   || !!(biz.has_faq),
     hasIntro,
     // 점검이 소개글을 읽지 못했고(intro_measured=false) 사장님 체크도 없으면 "작성 안 함"이 아니라 확인 전이다(소식과 같은 규칙, 2026-12-02)
-    introUnmeasured: (noAutoCheck || spAuto?.intro_measured === false) && !hasIntro,
+    introUnmeasured: ((noAutoCheck && smIntro === undefined) || spAuto?.intro_measured === false) && !hasIntro,
+    measuredAt: sm && (smPost !== undefined || smIntro !== undefined) ? (sm.measured_at ?? null) : null,
     hasRecentPost,
     hasWebsite:   isIndependentWebsite(biz.website_url),
     recentPostConfirmedAt,

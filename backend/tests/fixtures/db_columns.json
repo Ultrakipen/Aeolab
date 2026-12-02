@@ -191,6 +191,7 @@
   "review_stats_source",
   "signature_points",
   "smart_place_auto_checked_at",
+  "smart_place_measured",
   "sp_completeness_json",
   "talktalk_faq_content",
   "talktalk_faq_draft",

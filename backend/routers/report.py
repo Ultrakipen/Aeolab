@@ -5232,6 +5232,9 @@ async def post_smartplace_check(
         await execute(supabase.table("businesses").update(_sync).eq("id", biz_id))
     except Exception as e:
         _logger.warning("smartplace_check businesses 업데이트 실패 [%s]: %s", biz_id, e)
+    # 측정에 성공한 항목만 측정 시각과 함께 따로 저장한다(사용자 체크값과 섞이지 않게, 화면이 "N일 전 점검"으로 보여 준다)
+    from services.smart_place_measured import save_smart_place_measured
+    await save_smart_place_measured(supabase, execute, biz_id, raw)
 
     return {
         "items": items,

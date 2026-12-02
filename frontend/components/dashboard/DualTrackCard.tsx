@@ -6,7 +6,7 @@ import { Sprout, TrendingUp, Flame, Trophy, MapPin, Globe, Zap, Lightbulb, Info,
 import Link from "next/link";
 import type { JSX } from "react";
 import { SCORE_LABELS } from "@/lib/score-labels";
-import type { SmartPlaceStatus } from "@/app/(dashboard)/dashboard/sections/pageHelpers";
+import { formatMeasuredDay, type SmartPlaceStatus } from "@/app/(dashboard)/dashboard/sections/pageHelpers";
 
 void SCORE_LABELS; // 미사용 경고 방지 (향후 dynamic rendering 시 활용)
 
@@ -265,7 +265,11 @@ export function buildTrack1Tip(category: string, sp?: SmartPlaceStatus): string 
   else if (!sp?.hasIntro) missing.push("소개글 작성");
   if (sp && sp.hasRecentPost === null) missing.push("소식 작성 여부 확인");
   else if (!sp?.hasRecentPost) missing.push("소식 업데이트");
-  if (missing.length > 0) return `스마트플레이스 ${missing.join(" + ")}`;
+  if (missing.length > 0) {
+    // 점검 카드·수동 측정의 측정값으로 말하는 경우 언제 점검한 값인지 함께 알린다(낡은 값을 최신처럼 말하지 않는다)
+    const day = formatMeasuredDay(sp?.measuredAt);
+    return `스마트플레이스 ${missing.join(" + ")}${day ? ` (${day} 점검 기준)` : ""}`;
+  }
   // 모두 완료된 경우 — 키워드 개선 안내
   const catMsg = CATEGORY_MESSAGES[category];
   return catMsg ? catMsg.track1Tip : "리뷰 키워드를 보강하여 AI 브리핑 노출을 높이세요";

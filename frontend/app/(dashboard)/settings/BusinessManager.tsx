@@ -956,7 +956,7 @@ export function BusinessManager({ businesses, userId, autoEdit, autoEditId, auto
                   placeholder="예: https://map.naver.com/p/entry/place/12345678"
                   className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <p className="text-sm text-gray-600 mt-1">입력 시 소식·소개글 등록 여부를 측정 때 자동으로 확인합니다.</p>
+                <p className="text-sm text-gray-600 mt-1">입력하면 직접 측정할 때와 대시보드의 &quot;스마트플레이스 실시간 점검&quot;에서 소식·소개글 등록 여부를 확인합니다. (매일 자동 확인은 아직 하지 않습니다.)</p>
               </div>
               <div>
                 <label htmlFor={`biz-${activeBiz.id}-kakao-id`} className="block text-sm font-medium text-gray-700 mb-1">

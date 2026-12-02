@@ -89,7 +89,7 @@ export default async function DashboardPage({
     selectedBizId ? Promise.resolve(selectedBizId) : getActiveBusinessId(user.id),
     supabase
       .from("businesses")
-      .select("id, name, category, region, business_type, website_url, naver_place_id, google_place_id, kakao_place_id, kakao_score, kakao_checklist, kakao_registered, is_active, naver_place_url, review_count, avg_rating, keywords, is_smart_place, has_faq, has_recent_post, has_intro, visitor_review_count, receipt_review_count, blog_url, blog_keyword_coverage, blog_post_count, blog_mention_count, blog_analyzed_at, checklist_overrides, is_franchise, ai_info_tab_status, naver_intro_draft, naver_intro_generated_at, global_intro_draft, global_intro_generated_at, talktalk_faq_draft, talktalk_faq_generated_at")
+      .select("id, name, category, region, business_type, website_url, naver_place_id, google_place_id, kakao_place_id, kakao_score, kakao_checklist, kakao_registered, is_active, naver_place_url, review_count, avg_rating, keywords, is_smart_place, has_faq, has_recent_post, has_intro, visitor_review_count, receipt_review_count, blog_url, blog_keyword_coverage, blog_post_count, blog_mention_count, blog_analyzed_at, checklist_overrides, is_franchise, ai_info_tab_status, naver_intro_draft, naver_intro_generated_at, global_intro_draft, global_intro_generated_at, talktalk_faq_draft, talktalk_faq_generated_at, smart_place_measured")
       .eq("user_id", user.id)
       .eq("is_active", true)
       .order("created_at", { ascending: true })
@@ -378,6 +378,7 @@ export default async function DashboardPage({
     blog_url?: string; blog_analyzed_at?: string; blog_post_count?: number; blog_keyword_coverage?: number;
     blog_mention_count?: number;
     checklist_overrides?: Record<string, unknown> | null;
+    smart_place_measured?: { measured_at?: string | null; has_intro?: boolean | null; has_recent_post?: boolean | null } | null;
   } | null;
 
   const photoSufficient = !!(bizBase?.checklist_overrides?.['__photo_sufficient']);
