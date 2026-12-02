@@ -97,7 +97,7 @@ interface Props {
   hasSmartPlace?: boolean;
   hasFaq?: boolean;
   hasRecentPost?: boolean | null;
-  hasIntro?: boolean;
+  hasIntro?: boolean | null;
   bizId?: string;
   token?: string;
   missingItems?: MissingItem[];
@@ -198,7 +198,7 @@ function V31SixItems({
   hasSmartPlace?: boolean;
   hasFaq?: boolean;
   hasRecentPost?: boolean | null;
-  hasIntro?: boolean;
+  hasIntro?: boolean | null;
   reviewCount?: number;
   avgRating?: number;
   bizId?: string;
@@ -248,8 +248,9 @@ function V31SixItems({
   const spActual = {
     registered: hasSmartPlace ?? spDecoded.registered,
     faq:        hasFaq        ?? spDecoded.faq,
-    recentPost: hasRecentPost ?? spDecoded.recentPost,
-    intro:      hasIntro      ?? spDecoded.intro,
+    // null = 이번 측정에서 읽지 못함(확인 전) — 점수에서 역산한 값으로 메우지 않는다(2026-12-02)
+    recentPost: hasRecentPost === null ? null : (hasRecentPost ?? spDecoded.recentPost),
+    intro:      hasIntro === null ? null : (hasIntro ?? spDecoded.intro),
   };
 
   // INACTIVE 그룹은 AI 브리핑 가중치 0 → 항목 표시 시 별도 안내
@@ -416,13 +417,13 @@ function V31SixItems({
             <div className="flex items-center gap-2">
               <StatusIcon ok={spActual.recentPost} />
               <span className="text-sm text-gray-700">
-                {spActual.recentPost ? "소식 등록됨" : "최근 90일 내 소식 없음 — 핵심 개선 항목"}
+                {spActual.recentPost === null ? "소식 — 확인 전 (이번 측정에서 읽지 못했습니다)" : spActual.recentPost ? "소식 등록됨" : "최근 90일 내 소식 없음 — 핵심 개선 항목"}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <StatusIcon ok={spActual.intro} />
               <span className="text-sm text-gray-700">
-                {spActual.intro ? "소개글 있음" : "소개글 없음 — 개선 필요"}
+                {spActual.intro === null ? "소개글 — 확인 전 (이번 측정에서 읽지 못했습니다)" : spActual.intro ? "소개글 있음" : "소개글 없음 — 개선 필요"}
               </span>
             </div>
           </div>
@@ -672,7 +673,7 @@ function V30FourItems({
   hasSmartPlace?: boolean;
   hasFaq?: boolean;
   hasRecentPost?: boolean | null;
-  hasIntro?: boolean;
+  hasIntro?: boolean | null;
   reviewCount?: number;
   avgRating?: number;
   bizId?: string;
@@ -689,8 +690,9 @@ function V30FourItems({
   const spActual = {
     registered: hasSmartPlace ?? (naverPlaceUrl?.startsWith("http") ? true : spDecoded.registered),
     faq:        hasFaq        ?? spDecoded.faq,
-    recentPost: hasRecentPost ?? spDecoded.recentPost,
-    intro:      hasIntro      ?? spDecoded.intro,
+    // null = 이번 측정에서 읽지 못함(확인 전) — 점수에서 역산한 값으로 메우지 않는다(2026-12-02)
+    recentPost: hasRecentPost === null ? null : (hasRecentPost ?? spDecoded.recentPost),
+    intro:      hasIntro === null ? null : (hasIntro ?? spDecoded.intro),
   };
 
   const finalReviewCount = kakaoResult?.review_count ?? reviewCount ?? naverResult?.review_count ?? 0;
@@ -843,13 +845,13 @@ function V30FourItems({
             <div className="flex items-center gap-2">
               <StatusIcon ok={spActual.recentPost} />
               <span className="text-sm text-gray-700">
-                {spActual.recentPost ? "소식 등록됨" : "최근 90일 내 소식 없음 — 지금 업데이트 필요"}
+                {spActual.recentPost === null ? "소식 — 확인 전 (이번 측정에서 읽지 못했습니다)" : spActual.recentPost ? "소식 등록됨" : "최근 90일 내 소식 없음 — 지금 업데이트 필요"}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <StatusIcon ok={spActual.intro} />
               <span className="text-sm text-gray-700">
-                {spActual.intro ? "소개글 있음" : "소개글 없음 — 개선 필요"}
+                {spActual.intro === null ? "소개글 — 확인 전 (이번 측정에서 읽지 못했습니다)" : spActual.intro ? "소개글 있음" : "소개글 없음 — 개선 필요"}
               </span>
             </div>
           </div>
@@ -859,8 +861,9 @@ function V30FourItems({
             <p className="text-sm font-semibold text-blue-800 mb-1">
               지금 할 일:
               {!spActual.registered && " 스마트플레이스 등록"}
-              {spActual.registered && !spActual.recentPost && " 소식 업데이트"}
-              {spActual.registered && spActual.recentPost && !spActual.intro && " 소개글 추가"}
+              {spActual.registered && spActual.recentPost === false && " 소식 업데이트"}
+              {spActual.registered && spActual.recentPost !== false && spActual.intro === false && " 소개글 추가"}
+              {spActual.registered && spActual.recentPost !== false && spActual.intro !== false && (spActual.recentPost === null || spActual.intro === null) && " 소식·소개글 직접 확인"}
             </p>
           </div>
         )}

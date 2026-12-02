@@ -257,11 +257,14 @@ function ScoreBar({
   );
 }
 
-function buildTrack1Tip(category: string, sp?: SmartPlaceStatus): string {
+export function buildTrack1Tip(category: string, sp?: SmartPlaceStatus): string {
   const missing: string[] = [];
   if (!sp?.hasFaq) missing.push("소개글 Q&A 추가");
-  if (!sp?.hasIntro) missing.push("소개글 작성");
-  if (!sp?.hasRecentPost) missing.push("소식 업데이트");
+  // 읽지 못한 항목(확인 전)은 "없다"고 단정하지 않고 확인을 안내한다 — 점검이 못 읽은 것을 작성하라고 하면 이미 있는 사장님께 틀린 안내가 된다(2026-12-02)
+  if (sp?.introUnmeasured) missing.push("소개글 작성 여부 확인");
+  else if (!sp?.hasIntro) missing.push("소개글 작성");
+  if (sp && sp.hasRecentPost === null) missing.push("소식 작성 여부 확인");
+  else if (!sp?.hasRecentPost) missing.push("소식 업데이트");
   if (missing.length > 0) return `스마트플레이스 ${missing.join(" + ")}`;
   // 모두 완료된 경우 — 키워드 개선 안내
   const catMsg = CATEGORY_MESSAGES[category];
@@ -272,10 +275,12 @@ function buildTrack1Tip(category: string, sp?: SmartPlaceStatus): string {
  * smartPlaceStatus 우선순위 기반 즉각 행동 텍스트 (Track1 전용)
  * FAQ 완료 -> 소식 업데이트 -> 소개글 -> 리뷰 답변 순
  */
-function getImmediateAction(sp?: SmartPlaceStatus): string {
+export function getImmediateAction(sp?: SmartPlaceStatus): string {
   if (!sp) return "스마트플레이스 → 소개글 하단에 Q&A 1개 추가 (5분)";
   if (!sp.hasFaq)        return "스마트플레이스 → 소개글 하단에 Q&A 1개 추가 (5분, 즉시 효과)";
+  if (sp.hasRecentPost === null) return "스마트플레이스 -> 소식 탭 -> 최근 소식이 있는지 직접 확인 (1분)";
   if (!sp.hasRecentPost) return "스마트플레이스 -> 소식 탭 -> 이번 주 메뉴/이벤트 1개 올리기 (3분)";
+  if (sp.introUnmeasured) return "스마트플레이스 -> 소개 탭 -> 소개글이 있는지 직접 확인 (1분)";
   if (!sp.hasIntro)      return "스마트플레이스 -> 소개 탭 -> 핵심 키워드 포함 소개글 작성 (10분)";
   return "최근 리뷰 5개에 키워드 포함 답변 달기 (2분/개)";
 }

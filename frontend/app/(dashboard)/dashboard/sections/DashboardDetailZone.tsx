@@ -548,7 +548,7 @@ export default function DashboardDetailZone({
               hasSmartPlace={!!(business.naver_place_id) || smartPlaceStatus.hasIntro || (smartPlaceStatus.hasRecentPost ?? false)}
               hasFaq={smartPlaceStatus.hasFaq}
               hasRecentPost={smartPlaceStatus.hasRecentPost}
-              hasIntro={smartPlaceStatus.hasIntro}
+              hasIntro={smartPlaceStatus.introUnmeasured ? null : smartPlaceStatus.hasIntro}
               bizId={business.id}
               token={accessToken ?? undefined}
               missingItems={missingItems}

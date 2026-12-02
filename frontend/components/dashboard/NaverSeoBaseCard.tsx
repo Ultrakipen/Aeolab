@@ -76,6 +76,9 @@ export default function NaverSeoBaseCard({
   // photoSufficient가 true면 사진 충분 처리 (자동 측정 불가 대체)
   const effectivePhotoCount = photoSufficient ? 10 : photoCount;
 
+  // 플레이스 ID가 없는 사업장의 리뷰 0은 DB 기본값이지 실측이 아니다(백엔드 score_engine._is_review_unmeasured 와 같은 규칙, 2026-12-02)
+  const reviewUnmeasured = reviewCount === 0 && !(naverPlaceId ?? "").trim();
+
   const recentPostEffect = "AI탭 ↑";
 
   const checkItems: CheckItemProps[] = [
@@ -85,9 +88,11 @@ export default function NaverSeoBaseCard({
       effect: isActiveOrLikely ? "AI 브리핑·AI탭 ↑" : "AI탭 ↑",
     },
     {
-      checked: reviewCount >= 10,
+      checked: reviewUnmeasured ? null : reviewCount >= 10,
       action:
-        reviewCount < 10
+        reviewUnmeasured
+          ? "리뷰 수 (확인 전 — 플레이스 연결 후 표시)"
+          : reviewCount < 10
           ? `리뷰 ${reviewCount}개 (10개 목표)`
           : `리뷰 ${reviewCount}개`,
       effect: isActiveOrLikely ? "플레이스탭·AI 브리핑 ↑" : "플레이스탭 ↑",
