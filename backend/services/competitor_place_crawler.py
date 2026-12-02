@@ -167,7 +167,31 @@ def _get_playwright_sem():
 _INVALID_PLACE_NAMES: set[str] = {
     "플레이스", "네이버", "지도", "place", "naver", "map",
     "페이지 닫기", "닫기", "확인", "동의", "취소", "더보기", "홈",
+    # 2026-12-02 실제 페이지 실행에서 발견: 네이버가 본문 첫 줄에 "이전 페이지"(뒤로가기 버튼 글자)를 넣어 업체명이 그다음 줄로 밀렸다
+    "이전 페이지", "이전", "뒤로", "뒤로가기", "저장", "공유", "알림받기", "플레이스 플러스",
 }
+_PLACE_NAME_SCAN_LINES = 6     # 업체명을 찾는 첫 줄 범위 — 안내 줄이 몇 개 더 생겨도 견디게 넓힌다
+
+
+def pick_place_name(body_text: str) -> str:
+    """본문 첫 줄들에서 업체명 — 뒤로가기·닫기 같은 화면 안내 글자는 건너뛴다(순수 함수, 시험 대상)."""
+    lines = [ln.strip() for ln in (body_text or "").split("\n") if ln.strip()]
+    for candidate in lines[:_PLACE_NAME_SCAN_LINES]:
+        if candidate.lower() not in _INVALID_PLACE_NAMES and len(candidate) > 1:
+            return candidate
+    return ""
+
+
+def plausible_place_name(parsed: str, registered: str) -> bool:
+    """읽은 이름이 등록된 이름과 관련 있는가 — 금지어 목록이 새 화면 글자를 못 막아도 엉뚱한 이름이 저장·검색에 쓰이지 않게 하는 안전망.
+    등록명이 없으면 판단할 수 없으므로 통과. 공백·기호를 뺀 뒤 한쪽이 다른 쪽에 포함되면 관련 있다(예: 아이리스넵 ⊂ 아이리스넵스튜디오)."""
+    if not parsed:
+        return False
+    if not registered:
+        return True
+    a = re.sub(r"[\s\W_]+", "", parsed).lower()
+    b = re.sub(r"[\s\W_]+", "", registered).lower()
+    return bool(a and b and (a in b or b in a))
 
 # User-Agent 로테이션 (Chrome 최신 버전 교대 — 단일 UA 봇 패턴 탐지 회피)
 _USER_AGENTS = [
@@ -333,12 +357,8 @@ async def _run_place_crawl(naver_place_id: str) -> dict:
             # 2026-07-14 실측 재확인: 네이버가 lines[1]에 접근성용 "페이지 닫기" 스킵링크를
             # 추가해 기존 lines[1] 기준이 깨짐 — 실제 업체명은 lines[0](3개 업체 실측 일치:
             # '히든태'/'창원음악창작소 플레이스튜디오'/'아이리스넵'). lines[1]은 폴백용으로만 유지.
-            place_name = ""
             lines = [l.strip() for l in body_text.split("\n") if l.strip()]
-            for candidate in (lines[0] if lines else None, lines[1] if len(lines) >= 2 else None):
-                if candidate and candidate.lower() not in _INVALID_PLACE_NAMES and len(candidate) > 1:
-                    place_name = candidate
-                    break
+            place_name = pick_place_name(body_text)
 
             # ── 서브스텝 부분 실패 추적 (빈 리스트 = 완전 성공) ──────────
             partial_failures: list[str] = []
@@ -870,6 +890,12 @@ async def sync_competitor_place(
         return data
 
     parsed_place_name = data.get("place_name", "")
+    # 읽은 이름이 등록명과 무관하면(화면 안내 글자 등) 버리고 등록명을 쓴다 — 이름은 블로그 언급 검색어이기도 해서
+    # 엉뚱한 이름이 들어가면 blog_mention_count 가 오염된다(2026-07-14 '페이지 닫기', 2026-12-02 '이전 페이지').
+    if parsed_place_name and not plausible_place_name(parsed_place_name, registered_name):
+        _logger.warning("sync_competitor_place [%s] 읽은 이름이 등록명과 무관해 버림: %r vs %r", competitor_id, parsed_place_name, registered_name)
+        parsed_place_name = ""
+        data["place_name"] = ""
     # place_name 파싱 실패(헤더 텍스트 등) 시 DB 등록명 fallback
     competitor_name = parsed_place_name if parsed_place_name else registered_name
 
