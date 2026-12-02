@@ -146,3 +146,16 @@ def test_estimated_comparison_is_not_presented_as_a_competitor_comparison(html):
     assert "리뷰사유" in h                                                       # 항목 자체는 그대로 보여준다(추정 표시와 함께)
     for i in (0, 1, 3, 4, 5):
         assert "(추정)" not in html[i] and "고정 기준" not in html[i], i
+
+
+def test_estimated_items_use_priority_wording_not_gap_wording(html):
+    h = html[6]
+    assert "보강 우선순위 높음" in h and "큰 격차" not in h
+    assert "큰 격차" in html[0]                                                 # 실제 비교에서는 그대로
+
+
+def test_fallback_reason_does_not_claim_an_industry_average_or_unregistered_competitors():
+    # 경쟁사를 등록했지만 최신 측정에 경쟁사 점수가 없는 사업장도 이 경로를 탄다(운영 7곳 중 2곳) — "경쟁사 미등록"·"업종 평균 기준"은 사실이 아니다
+    src = open(os.path.join(ROOT, "backend", "services", "gap_analyzer.py"), encoding="utf-8").read()
+    assert "업종 평균 기준" not in src and "경쟁사 미등록 — 업종" not in src
+    assert "경쟁 가게 측정값이 아직 없어 내 가게 측정값 기준으로 정리한 추정" in src

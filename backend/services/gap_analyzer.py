@@ -959,7 +959,7 @@ async def analyze_gap_from_db(business_id: str, supabase) -> Optional[GapAnalysi
                 top_score=round(min(100, my_breakdown.get(key, 0) + 15), 1),
                 avg_score=55.0,
                 gap_to_top=round(max(0, 55.0 - my_breakdown.get(key, 0)), 1),
-                gap_reason=f"{label} 개선 필요 (경쟁사 미등록 — 업종 평균 기준)",
+                gap_reason=f"{label} 보강 우선순위 (경쟁 가게 측정값이 아직 없어 내 가게 측정값 기준으로 정리한 추정)",
                 improvement_potential="medium",
                 weight=weights.get(key, 0.10),
                 priority=0,

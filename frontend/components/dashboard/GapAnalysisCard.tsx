@@ -141,7 +141,9 @@ export function GapAnalysisCard({ gap }: Props) {
                           {DIMENSION_LABELS[d.dimension_key] ?? d.dimension_key}
                         </span>
                         <span className="text-sm text-red-700 font-semibold shrink-0">
-                          {d.improvement_potential === "high" ? "큰 격차" : d.improvement_potential === "medium" ? "중간 격차" : "작은 격차"}
+                          {estimated
+                            ? (d.improvement_potential === "high" ? "보강 우선순위 높음" : d.improvement_potential === "medium" ? "보강 우선순위 중간" : "보강 우선순위 낮음")
+                            : (d.improvement_potential === "high" ? "큰 격차" : d.improvement_potential === "medium" ? "중간 격차" : "작은 격차")}
                         </span>
                       </div>
                       <p className="text-sm text-gray-600 mt-0.5">{d.gap_reason}</p>
