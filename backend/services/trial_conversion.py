@@ -91,7 +91,7 @@ async def claim_trial(
             "naver_rank, ai_mentioned, top_missing_keywords, track1_score, track2_score, "
             "has_intro, has_recent_post, smart_place_completeness, "
             "blog_mentions, top_competitor_name, top_competitor_blog_count, "
-            "growth_stage, kakao_rank, is_on_kakao, is_smart_place"
+            "growth_stage, kakao_rank, is_on_kakao, is_smart_place, smart_place_check"
         )
         .eq("id", trial_id)
         .maybe_single()
@@ -139,6 +139,8 @@ async def claim_trial(
         "kakao_rank": trial.get("kakao_rank"),
         "is_on_kakao": trial.get("is_on_kakao"),
         "is_smart_place": trial.get("is_smart_place"),
+        # 스마트플레이스를 실제로 진단했는지(실패·미실행이면 소개글·소식 "없음"을 말하지 않는다) — 즉시 발송 메일(scan.py)과 같은 기준
+        "place_measured": bool(isinstance(trial.get("smart_place_check"), dict) and trial.get("smart_place_check") and not trial["smart_place_check"].get("error")),
     }
 
     # 4) 메일 발송 — 실패 시 claimed_at 미기록(재시도 가능)하고 예외 전파

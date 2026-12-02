@@ -60,7 +60,9 @@ export interface StartupReport {
     checked: number;
     no_intro_count?: number;
     no_recent_post_count?: number;
-    items?: Array<{ name: string; has_intro: boolean; has_recent_post: boolean; photo_count: number; review_count: number }>;
+    intro_known?: number;   // 소개글을 실제로 읽은 경쟁사 수(읽지 못한 곳은 "없음"으로 세지 않는다)
+    post_known?: number;
+    items?: Array<{ name: string; has_intro: boolean | null; has_recent_post: boolean | null; photo_count: number; review_count: number | null }>;
   };
   closure_rate?: {
     available: boolean;
@@ -415,7 +417,7 @@ export function StartupReportView({ report }: { report: StartupReport }) {
               실제 경쟁사 스마트플레이스 공개 조사 <span className="font-normal text-emerald-700">({report.competitor_readiness.checked}곳)</span>
             </p>
             <p className="text-sm text-emerald-800 leading-relaxed">
-              소개글 없음 <span className="font-semibold">{report.competitor_readiness.no_intro_count ?? 0}곳</span>, 최근 소식 없음 <span className="font-semibold">{report.competitor_readiness.no_recent_post_count ?? 0}곳</span>
+              소개글은 확인된 {report.competitor_readiness.intro_known ?? report.competitor_readiness.checked}곳 중 없음 <span className="font-semibold">{report.competitor_readiness.no_intro_count ?? 0}곳</span>, 최근 소식은 확인된 {report.competitor_readiness.post_known ?? report.competitor_readiness.checked}곳 중 없음 <span className="font-semibold">{report.competitor_readiness.no_recent_post_count ?? 0}곳</span>
               {(report.competitor_readiness.no_intro_count || report.competitor_readiness.no_recent_post_count)
                 ? " — 이런 항목을 먼저 채우면 상대적으로 눈에 띄기 쉽습니다."
                 : " — 조사된 경쟁사들은 기본 항목을 이미 채워둔 상태입니다."}
@@ -424,7 +426,7 @@ export function StartupReportView({ report }: { report: StartupReport }) {
               <ul className="mt-2.5 space-y-1.5">
                 {report.competitor_readiness.items.map((it, i) => (
                   <li key={i} className="text-sm text-emerald-700">
-                    <span className="font-medium text-emerald-900">{it.name}</span> — 소개글 {it.has_intro ? "있음" : "없음"} · 최근 소식 {it.has_recent_post ? "있음" : "없음"} · 리뷰 {it.review_count}개
+                    <span className="font-medium text-emerald-900">{it.name}</span> — 소개글 {it.has_intro === null ? "확인 전" : it.has_intro ? "있음" : "없음"} · 최근 소식 {it.has_recent_post === null ? "확인 전" : it.has_recent_post ? "있음" : "없음"} · 리뷰 {it.review_count ? `${it.review_count}개` : "확인 전"}
                   </li>
                 ))}
               </ul>

@@ -1930,7 +1930,7 @@ async def get_conversion_tips(biz_id: str, user=Depends(get_current_user)):
     _biz_res, _scan_res = await asyncio.gather(
         execute(
             supabase.table("businesses")
-            .select("id, name, category, region, naver_place_id, keywords, has_faq, has_intro, has_recent_post, review_count, sp_completeness_json, review_sample")
+            .select("id, name, category, region, naver_place_id, keywords, has_faq, has_intro, has_recent_post, review_count, avg_rating, receipt_review_count, sp_completeness_json, review_sample")
             .eq("id", biz_id)
             .single()
         ),
@@ -2073,17 +2073,9 @@ async def get_conversion_tips(biz_id: str, user=Depends(get_current_user)):
     # Tip 2: 리뷰 답변 (미답변 리뷰 있을 때 가장 빠른 효과)
     review_path = paths_by_id.get("review_response")
     if review_path:
-        review_count = int(biz_row.get("review_count") or 0)
-        review_quality = float(breakdown.get("review_quality", 0))
-        if review_count > 0 and review_quality < 60:
-            reason = f"리뷰 {review_count}건이 쌓여 있는데 답변 품질이 {'낮은' if review_quality < 40 else '보통'} 수준입니다. 답변에 키워드를 자연스럽게 포함하면 AI 신호가 강화됩니다."
-            evidence = f"리뷰 {review_count}건"
-        elif review_count == 0:
-            reason = "아직 리뷰가 없습니다. 단골에게 리뷰 1건만 요청하고, 받은 리뷰에 즉시 키워드 답변을 다세요."
-            evidence = "리뷰 0건"
-        else:
-            reason = "사장님 답변 텍스트도 AI 브리핑이 읽습니다. 답변에 목표 키워드를 포함하면 별도 콘텐츠 없이 신호가 쌓입니다."
-            evidence = "답변 커버리지"
+        # 문구 결정은 services/review_tip — 리뷰 미수집(플레이스 ID 없음)·점수에서 빠진 항목을 0 으로 읽지 않는다(2026-12-02)
+        from services.review_tip import review_tip_text
+        reason, evidence = review_tip_text(biz_row, breakdown)
         tips.append({
             "id": "review_response",
             "title": review_path["path_name"],

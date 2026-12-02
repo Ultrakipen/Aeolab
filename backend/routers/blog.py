@@ -116,6 +116,31 @@ async def _fetch_multi_channel_citations(business_id: str, supabase) -> dict:
         return {}
 
 
+def _blog_mention_benchmark(my_raw, comp_rows: list[dict]) -> dict:
+    """내 사업장 + 경쟁사 블로그 언급 수 벤치마크 계산 — 순수 함수 (2026-12-02).
+
+    블로그 언급 수 0 은 "0건 확인"과 "수집 못 함"을 저장값으로 구분할 수 없다(컬럼 기본값 0, 수집 실패도 0 저장).
+    그래서 0 은 확인 전으로 보고 막대·평균에서 뺀다. 내 값이 확인 전이면 my_count 는 None — 화면은 숫자일 때만 차트를 그린다.
+    (삭제한 경쟁사는 호출부에서 is_active 로 거른다.)
+    """
+    def _pos(v):
+        try:
+            n = int(v)
+        except (TypeError, ValueError):
+            return None
+        return n if n > 0 else None
+
+    my_count = _pos(my_raw)
+    competitors = [
+        {"name": c.get("name") or "경쟁사", "blog_mention_count": n}
+        for c in comp_rows
+        if (n := _pos(c.get("blog_mention_count"))) is not None
+    ]
+    all_counts = ([my_count] if my_count is not None else []) + [c["blog_mention_count"] for c in competitors]
+    avg_count = round(sum(all_counts) / len(all_counts), 1) if all_counts else 0
+    return {"my_count": my_count, "competitors": competitors, "avg_count": avg_count}
+
+
 async def _fetch_competitor_blog_mentions(business_id: str, supabase) -> dict:
     """내 사업장 + 경쟁사 블로그 언급 수 벤치마크. 신규 API 호출 없음 — 기존 컬럼 SELECT만.
 
@@ -129,28 +154,14 @@ async def _fetch_competitor_blog_mentions(business_id: str, supabase) -> dict:
             .eq("id", business_id)
             .single()
         )).data
-        my_count = int((biz_res or {}).get("blog_mention_count") or 0)
-
         comp_res = (await execute(
             supabase.table("competitors")
             .select("name, blog_mention_count")
             .eq("business_id", business_id)
+            .eq("is_active", True)   # 삭제한(is_active=False) 경쟁사가 막대·평균에 남던 것
         )).data or []
 
-        competitors = [
-            {
-                "name": c.get("name") or "경쟁사",
-                "blog_mention_count": int(c.get("blog_mention_count") or 0),
-            }
-            for c in comp_res
-        ]
-        all_counts = [my_count] + [c["blog_mention_count"] for c in competitors]
-        avg_count = round(sum(all_counts) / max(len(all_counts), 1), 1)
-        return {
-            "my_count": my_count,
-            "competitors": competitors,
-            "avg_count": avg_count,
-        }
+        return _blog_mention_benchmark((biz_res or {}).get("blog_mention_count"), comp_res)
     except Exception as e:
         _logger.warning(f"competitor_blog_mentions 조회 실패 [biz={business_id}]: {e}")
         return {}

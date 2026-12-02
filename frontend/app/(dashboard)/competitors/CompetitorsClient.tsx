@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { LineChart, Line, ResponsiveContainer } from 'recharts'
 import { CompetitorPlaceCard, computeCoreGap, coreGapInput, coreGapToneClass } from '@/components/competitors/CompetitorPlaceCard'
+import { latestScoredCompetitors, droppedCompetitorCount, compareModalCompetitorStats } from '@/lib/competitorTrend'
 import { ScanProgress } from '@/components/scan/ScanProgress'
 import { syncCompetitorPlace } from '@/lib/api'
 import { PLAN_PRICES } from '@/lib/plans'
@@ -785,14 +786,14 @@ function CompetitorTrendChart({ trendScans, bizName }: { trendScans: TrendScan[]
     new Date(a.scanned_at).getTime() - new Date(b.scanned_at).getTime()
   )
 
-  const compNames = new Set<string>()
-  sorted.forEach(s => {
-    if (s.competitor_scores) Object.values(s.competitor_scores).forEach(c => compNames.add(c.name))
-  })
-  const compList = [...compNames]
-
   // [0]이 최신 (DESC 정렬)이 아니라 sorted 기준 마지막이 최신
   const latest = sorted[sorted.length - 1]
+
+  // 최신 측정에 점수가 있는 경쟁사만 비교한다(2026-12-02). 이전에는 과거 스캔에만 있던 경쟁사(삭제했거나 이번에 점수를 못 만든 곳)를
+  // `?? 0` 으로 0점 처리해 순위 맨 아래에 넣어 내 순위가 좋아 보였다.
+  const latestScored = latestScoredCompetitors(latest.competitor_scores)
+  const compList = [...latestScored.keys()]
+  const droppedCount = droppedCompetitorCount(sorted, latestScored)
   const prev   = sorted.length >= 2 ? sorted[sorted.length - 2] : null
   const trendGapOk = hasSufficientTrendGap(latest?.scanned_at, prev?.scanned_at)
 
@@ -807,9 +808,7 @@ function CompetitorTrendChart({ trendScans, bizName }: { trendScans: TrendScan[]
       isMe: true,
     },
     ...compList.map(name => {
-      const latestVal = latest.competitor_scores
-        ? Object.values(latest.competitor_scores).find(c => c.name === name)?.score ?? 0
-        : 0
+      const latestVal = latestScored.get(name) ?? 0   // compList 는 latestScored 의 키뿐이라 항상 값이 있다
       const prevVal = prev?.competitor_scores
         ? Object.values(prev.competitor_scores).find(c => c.name === name)?.score ?? null
         : null
@@ -901,12 +900,8 @@ function CompetitorTrendChart({ trendScans, bizName }: { trendScans: TrendScan[]
 
       {/* 안내 */}
       <div className="mt-2 pt-2 border-t border-gray-100 space-y-1">
-        {compList.some(name =>
-          !sorted.some(s => s.competitor_scores &&
-            Object.values(s.competitor_scores).some(c => c.name === name)
-          )
-        ) ? (
-          <p className="text-sm text-blue-600">※ 측정 전 경쟁사는 다음 측정 후 그래프에 나타납니다.</p>
+        {droppedCount > 0 ? (
+          <p className="text-sm text-blue-700">※ 이번 측정에 점수가 없는 경쟁사 {droppedCount}곳은 비교에서 뺐어요(삭제했거나 점수를 만들지 못한 경우).</p>
         ) : null}
         <div className="flex items-center justify-between flex-wrap gap-2">
           <p className="text-sm text-gray-600">막대 길이 = 최신 점수 기반 · 화살표 = 이전 측정 대비 변화</p>
@@ -1249,9 +1244,9 @@ const COMPARE_BREAKDOWN_LABELS: Record<string, string> = {
 }
 
 function CompareModal({ bizName, myScore, myStageScore, myReviewCount, myAvgRating, myBlogMentions, competitor, compScore, onClose }: CompareModalProps) {
-  const compReview = competitor.place_review_count ?? 0
-  const compRating = competitor.place_avg_rating ?? 0
-  const compBlog   = competitor.blog_mention_count ?? 0
+  // 수집하지 않은 경쟁사의 DB 기본값(0·False)은 측정값이 아니다 — 수집 여부(place_synced_at)로 걸러 "확인 전"으로 둔다(2026-12-02).
+  // 리뷰·블로그·평점의 0 은 읽기 실패와 구분할 수 없어 확인 전이다(비교표·카드와 같은 규칙).
+  const { synced: compSynced, review: compReview, rating: compRating, blog: compBlog } = compareModalCompetitorStats(competitor)
   const compTotal  = compScore ? Math.round(compScore.score) : 0
   const myTotal    = Math.round(myScore)
   const myStageTotal = Math.round(myStageScore)
@@ -1348,6 +1343,27 @@ function CompareModal({ bizName, myScore, myStageScore, myReviewCount, myAvgRati
                     <span className="text-center text-gray-600">경쟁사</span>
                   </div>
                   {statRows.map(row => {
+                    if (row.compVal === null && row.myVal !== null) {
+                      // 경쟁사 값을 확인하지 못했다 — 0 으로 두고 승패를 칠하지 않는다
+                      return (
+                        <div key={row.label} className="grid grid-cols-3 px-4 py-3 border-b border-gray-100 last:border-0 items-center">
+                          <span className="text-sm text-gray-600 font-medium">{row.label}</span>
+                          <span className="text-center text-sm font-bold text-gray-700">
+                            {row.decimals ? Number(row.myVal).toFixed(row.decimals) : String(row.myVal)}{row.unit}
+                          </span>
+                          <span className="text-center text-sm text-gray-600">확인 전</span>
+                        </div>
+                      )
+                    }
+                    if (row.compVal === null) {
+                      return (
+                        <div key={row.label} className="grid grid-cols-3 px-4 py-3 border-b border-gray-100 last:border-0 items-center">
+                          <span className="text-sm text-gray-600 font-medium">{row.label}</span>
+                          <span className="text-center text-sm text-gray-600">확인 전</span>
+                          <span className="text-center text-sm text-gray-600">확인 전</span>
+                        </div>
+                      )
+                    }
                     if (row.myVal === null) {
                       // null 사유는 두 가지: (1) 크롤러가 못 가져옴(리뷰수·블로그 언급) (2) 네이버가
                       // 애초에 공개하지 않는 값(평점 — 2021.10 방문자 별점 기능 종료 이후 대부분 미노출).
@@ -1400,6 +1416,13 @@ function CompareModal({ bizName, myScore, myStageScore, myReviewCount, myAvgRati
                       { label: '최신 소식',     val: competitor.place_has_recent_post },
                       { label: '메뉴·가격',     val: competitor.place_has_menu },
                     ].map(({ label, val }) => val !== undefined ? (
+                      !compSynced ? (
+                        // 아직 수집하지 않은 경쟁사의 False 는 "없음"이 아니라 DB 기본값이다
+                        <div key={label} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold border border-dashed border-gray-300 bg-white text-gray-600">
+                          <span className="w-4 h-4 shrink-0 text-center" aria-hidden="true">·</span>
+                          {label} <span className="font-normal">확인 전</span>
+                        </div>
+                      ) : (
                       <div key={label} className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold border ${
                         val ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-gray-50 text-gray-600 border-gray-200'
                       }`}>
@@ -1408,14 +1431,10 @@ function CompareModal({ bizName, myScore, myStageScore, myReviewCount, myAvgRati
                           : <X className="w-4 h-4 shrink-0" />}
                         {label}
                       </div>
+                      )
                     ) : null)}
                   </div>
-                  {competitor.place_photo_count != null && (
-                    <p className="text-sm text-gray-600 mt-2.5 flex items-center gap-1.5">
-                      <span className="text-gray-600">사진</span>
-                      <strong className="text-gray-700">{competitor.place_photo_count}장</strong>
-                    </p>
-                  )}
+                  {/* 사진 수는 표시하지 않는다: 크롤러가 사진 탭에서 읽은 이미지 개수라 등록된 사진 수가 아니다(비교표에서 뺀 이유와 같다) */}
                 </div>
               )}
 

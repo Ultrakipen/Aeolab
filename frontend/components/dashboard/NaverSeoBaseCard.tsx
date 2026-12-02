@@ -4,7 +4,7 @@ import { Search, Megaphone, FileEdit, Camera, ArrowRight } from "lucide-react";
 
 interface NaverSeoBaseCardProps {
   reviewCount: number;
-  hasIntro: boolean;
+  hasIntro: boolean | null;   // null = 확인 전(점검이 읽지 못함)
   hasRecentPost: boolean | null;
   hasReservation: boolean | null;
   photoCount: number | null;

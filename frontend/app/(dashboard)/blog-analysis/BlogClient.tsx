@@ -193,7 +193,7 @@ interface BlogAnalysisResult {
   citation_benchmark?: Record<string, string>;
   // 블로그 언급 수 경쟁사 비교 (백엔드 v4+ 신규 필드)
   competitor_blog_mentions?: {
-    my_count: number;
+    my_count: number | null;   // null = 확인 전(0 은 수집 실패와 구분할 수 없어 보내지 않는다)
     competitors: Array<{ name: string; blog_mention_count: number }>;
     avg_count: number;
   };
@@ -1669,7 +1669,7 @@ function BlogMentionBenchmarkCard({
   data,
   businessName,
 }: {
-  data: NonNullable<BlogAnalysisResult["competitor_blog_mentions"]>;
+  data: Omit<NonNullable<BlogAnalysisResult["competitor_blog_mentions"]>, "my_count"> & { my_count: number };
   businessName: string;
 }) {
   const truncateChartName = (name: string, max = 7) =>
@@ -2549,7 +2549,7 @@ export function BlogClient({ businesses, currentPlan, accessToken: initialToken,
               typeof result.competitor_blog_mentions.my_count === "number" &&
               Array.isArray(result.competitor_blog_mentions.competitors) && (
                 <BlogMentionBenchmarkCard
-                  data={result.competitor_blog_mentions}
+                  data={{ ...result.competitor_blog_mentions, my_count: result.competitor_blog_mentions.my_count }}
                   businessName={business.name}
                 />
               )}

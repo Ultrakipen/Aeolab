@@ -56,6 +56,18 @@ from datetime import date as _date
 
 _logger = logging.getLogger("aeolab.startup_competitor_readiness")
 
+# 1단계에서 이름이 맞는 행을 찾았지만 한 번도 수집된 적 없는 경우의 표식(2026-12-02).
+# 그 행의 소개글 False·리뷰 0 은 DB 기본값이라 측정값이 아니다 — 2단계(네이버 실조회)로 넘기지도 않는다(접속이 늘지 않게).
+_UNSYNCED = object()
+
+
+def _positive(v) -> "int | None":
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        return None
+    return n if n > 0 else None   # 리뷰 수 0 은 수집 실패와 구분할 수 없어 확인 전
+
 _MAX_COMPETITORS = 3  # 요청-응답 지연 시간 고려(Playwright 전역 세마포어=1이라 사실상 순차 실행)
 _CACHE_TTL_SEC = 30 * 24 * 3600  # 30일 — 스마트플레이스 완성도는 자주 안 바뀜
 
@@ -93,7 +105,7 @@ async def _lookup_existing_competitor(name: str, address: str) -> dict | None:
     try:
         res = await execute(
             supabase.table("competitors")
-            .select("name, address, has_intro, has_recent_post, naver_photo_count, naver_review_count")
+            .select("name, address, has_intro, has_recent_post, naver_photo_count, naver_review_count, detail_synced_at")
             .eq("is_active", True)
             .not_.is_("naver_place_id", "null")
             .ilike("name", f"{name[:5]}%")
@@ -104,12 +116,14 @@ async def _lookup_existing_competitor(name: str, address: str) -> dict | None:
 
     for row in (res.data or []):
         if dedup_key(row.get("name", ""), row.get("address", "")) == target_key:
+            if not row.get("detail_synced_at"):
+                return _UNSYNCED   # 다른 사용자가 등록만 해 두고 수집하지 않은 행 — 기본값을 조사 결과로 쓰지 않는다
             return {
                 "name": name,
                 "has_intro": bool(row.get("has_intro")),
                 "has_recent_post": bool(row.get("has_recent_post")),
                 "photo_count": row.get("naver_photo_count", 0) or 0,
-                "review_count": row.get("naver_review_count", 0) or 0,
+                "review_count": _positive(row.get("naver_review_count")),
             }
     return None
 
@@ -134,6 +148,8 @@ async def _check_one(s: dict, region: str) -> dict | None:
         return cached["data"]
 
     result = await _lookup_existing_competitor(name, address)
+    if result is _UNSYNCED:
+        return None   # 캐시하지 않는다 — 나중에 그 경쟁사가 수집되면 다음 조회부터 쓸 수 있다
     quota_exhausted = False
 
     if result is None:
@@ -145,12 +161,14 @@ async def _check_one(s: dict, region: str) -> dict | None:
             if place_id:
                 data = await fetch_competitor_place_data(place_id, max_age_sec=INTERACTIVE_MAX_AGE_SEC)
                 if not data.get("error"):
+                    # 크롤러가 일부 화면을 읽지 못했다고 알린 항목(partial_failures)은 "없음"이 아니라 확인 전(None)
+                    pf = set(data.get("partial_failures") or [])
                     result = {
                         "name": name,
-                        "has_intro": bool(data.get("has_intro")),
-                        "has_recent_post": bool(data.get("has_recent_post")),
+                        "has_intro": None if "info_intro" in pf else bool(data.get("has_intro")),
+                        "has_recent_post": None if "recent_post" in pf else bool(data.get("has_recent_post")),
                         "photo_count": data.get("photo_count", 0),
-                        "review_count": data.get("review_count", 0),
+                        "review_count": _positive(data.get("review_count")),
                     }
         else:
             quota_exhausted = True
@@ -187,10 +205,13 @@ async def check_competitors_readiness(samples: list[dict], region: str) -> dict:
     if not results:
         return {"available": False, "checked": len(targets), "items": []}
 
+    # "없음"은 읽고 없다고 확인된 경우(False)만 센다. 읽지 못한 항목(None)은 분모에서도 뺀다 — 2026-12-02
     return {
         "available": True,
         "checked": len(results),
-        "no_intro_count": sum(1 for r in results if not r["has_intro"]),
-        "no_recent_post_count": sum(1 for r in results if not r["has_recent_post"]),
+        "intro_known": sum(1 for r in results if r.get("has_intro") is not None),
+        "post_known": sum(1 for r in results if r.get("has_recent_post") is not None),
+        "no_intro_count": sum(1 for r in results if r.get("has_intro") is False),
+        "no_recent_post_count": sum(1 for r in results if r.get("has_recent_post") is False),
         "items": results,
     }

@@ -128,6 +128,7 @@ export function isIndependentWebsite(url: string | null | undefined): boolean {
 export interface SmartPlaceStatus {
   hasFaq: boolean;
   hasIntro: boolean;
+  introUnmeasured?: boolean;      // true = 소개글을 읽지 못했고 사장님 체크도 없음(확인 전)
   hasRecentPost: boolean | null;  // null = 차단으로 측정 불가
   hasWebsite: boolean;
   recentPostConfirmedAt?: string | null;
@@ -170,9 +171,12 @@ export function buildSmartPlaceStatus(
   const overrides = biz.checklist_overrides ?? {};
   const recentPostConfirmedAt = (overrides['__recent_post_confirmed_at'] as string | null | undefined) ?? null;
 
+  const hasIntro = !!(spAuto?.has_intro) || !!(biz.has_intro);
   return {
     hasFaq:       !!(spAuto?.has_faq)   || !!(biz.has_faq),
-    hasIntro:     !!(spAuto?.has_intro) || !!(biz.has_intro),
+    hasIntro,
+    // 점검이 소개글을 읽지 못했고(intro_measured=false) 사장님 체크도 없으면 "작성 안 함"이 아니라 확인 전이다(소식과 같은 규칙, 2026-12-02)
+    introUnmeasured: spAuto?.intro_measured === false && !hasIntro,
     hasRecentPost,
     hasWebsite:   isIndependentWebsite(biz.website_url),
     recentPostConfirmedAt,

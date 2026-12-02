@@ -589,6 +589,11 @@ async def send_trial_claim_link(
     ai_mentioned             = trial_summary.get("ai_mentioned")
     has_intro                = trial_summary.get("has_intro")
     has_recent_post          = trial_summary.get("has_recent_post")
+    # 소개글·소식 "없음"은 스마트플레이스를 실제로 진단한 경우(place_measured)에만 말한다 — _day1_html 과 같은 규칙(2026-12-02).
+    # 저장된 값은 화면이 모를 때 보내는 기본값(False)일 수 있어, 진단하지 못한 체험의 "소개글 미작성·최근 소식 없음"은 사실이 아니다.
+    if not trial_summary.get("place_measured"):
+        has_intro = None
+        has_recent_post = None
     smart_place_completeness = trial_summary.get("smart_place_completeness")
     blog_mentions            = trial_summary.get("blog_mentions")
     missing_kws              = (trial_summary.get("top_missing_keywords") or [])[:3]

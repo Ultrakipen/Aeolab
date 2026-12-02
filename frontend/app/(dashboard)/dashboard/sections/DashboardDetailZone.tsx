@@ -254,6 +254,7 @@ export default function DashboardDetailZone({
     quota_skipped?: boolean | null;
     is_smart_place?: boolean;
     blog_mentions?: number;
+    blog_checked?: boolean;
     keyword_blog_comparison?: Array<{
       keyword: string;
       my_count: number;
@@ -444,6 +445,7 @@ export default function DashboardDetailZone({
                   : undefined
               }
               blogMentions={naverResult?.blog_mentions ?? undefined}
+              blogChecked={naverResult?.blog_checked}
             />
           )}
           {["basic", "startup", "pro", "biz", "enterprise"].includes(plan) && accessToken && (

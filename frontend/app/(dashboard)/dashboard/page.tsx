@@ -637,7 +637,7 @@ export default async function DashboardPage({
                 photoGuides={photoGuides}
                 blogMentionCount={bizBase?.blog_mention_count ?? 0}
                 reviewCount={bizBase.review_count ?? 0}
-                hasIntro={smartPlaceStatus.hasIntro}
+                hasIntro={smartPlaceStatus.introUnmeasured ? null : smartPlaceStatus.hasIntro}
                 hasRecentPost={smartPlaceStatus.hasRecentPost}
                 hasReservation={hasReservationVal}
                 photoCount={photoCountTotal}

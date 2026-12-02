@@ -19,6 +19,8 @@ interface Props {
   googlePlaceRegistered?: boolean
   schemaMarkupApplied?: boolean
   blogMentions?: number
+  /** false = 이번 측정에서 블로그 조회에 실패해 blogMentions 0 은 "없음"이 아니라 "모름"이다(백엔드 blog_checked) */
+  blogChecked?: boolean
 }
 
 export default function ConditionSearchCard({
@@ -28,6 +30,7 @@ export default function ConditionSearchCard({
   googlePlaceRegistered,
   schemaMarkupApplied,
   blogMentions,
+  blogChecked,
 }: Props) {
   const [results, setResults] = useState<SearchResult[]>([])
   const [loading, setLoading] = useState(false)
@@ -260,7 +263,16 @@ export default function ConditionSearchCard({
                   </div>
                 </div>
               )}
-              {blogMentions !== undefined && (
+              {blogMentions !== undefined && blogChecked === false && (
+                <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-gray-50 border border-gray-100">
+                  <span className="w-4 h-4 flex-shrink-0 text-center text-gray-600" aria-hidden="true">·</span>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-sm text-gray-800">온라인 블로그 언급</span>
+                    <span className="ml-2 text-sm text-gray-600">확인 전 — 이번 측정에서 조회하지 못했습니다</span>
+                  </div>
+                </div>
+              )}
+              {blogMentions !== undefined && blogChecked !== false && (
                 <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-gray-50 border border-gray-100">
                   {blogMentions > 0
                     ? <CheckCircle className="w-4 h-4 text-emerald-700 flex-shrink-0" />

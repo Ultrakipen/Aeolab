@@ -336,10 +336,13 @@ class StartupReportService:
             n = competitor_readiness["checked"]
             no_intro = competitor_readiness["no_intro_count"]
             no_post = competitor_readiness["no_recent_post_count"]
+            intro_known = competitor_readiness.get("intro_known", n)
+            post_known = competitor_readiness.get("post_known", n)
+            # 읽지 못한 항목은 분모에서 뺀 확인 건수와 함께 말한다(확인하지 못한 경쟁사를 "없음"으로 세지 않는다 — 2026-12-02)
             readiness_line = (
                 f"\n- 실제 경쟁사 스마트플레이스 공개 조사({n}곳, 위 예시 업체 대상): "
-                f"소개글 없음 {no_intro}곳, 최근 소식 없음 {no_post}곳 "
-                "(이 항목들이 미비한 경쟁사가 많으면 '내가 이것부터 채우면 차별화된다'는 구체적 전략으로 반영할 것)"
+                f"소개글은 확인된 {intro_known}곳 중 없음 {no_intro}곳, 최근 소식은 확인된 {post_known}곳 중 없음 {no_post}곳 "
+                "(이 항목들이 미비한 경쟁사가 많으면 '내가 이것부터 채우면 차별화된다'는 구체적 전략으로 반영할 것. 확인되지 않은 곳은 판단에 넣지 말 것)"
             )
 
         # 폐업율 프롬프트 라인 — available일 때만 삽입, 비교 레이블 한글화

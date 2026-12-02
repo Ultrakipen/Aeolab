@@ -66,7 +66,7 @@ interface Props {
   photoGuides: Record<string, PhotoGuideItem> | null;
   blogMentionCount?: number;
   reviewCount?: number;
-  hasIntro?: boolean;
+  hasIntro?: boolean | null;
   hasRecentPost?: boolean | null;
   hasReservation?: boolean | null;
   photoCount?: number | null;
@@ -202,7 +202,7 @@ export default function DashboardInsightZone({
       <SubSectionLabel icon={Search} label="네이버 일반검색 노출" borderClass="border-green-400" />
       <NaverSeoBaseCard
         reviewCount={reviewCount ?? 0}
-        hasIntro={hasIntro ?? false}
+        hasIntro={hasIntro === undefined ? false : hasIntro}
         hasRecentPost={hasRecentPost ?? null}
         hasReservation={hasReservation ?? null}
         photoCount={photoCount ?? null}
