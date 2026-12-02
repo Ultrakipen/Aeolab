@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import type { GapAnalysis } from "@/types/gap";
-import { TrendingUp, AlertTriangle, CheckCircle, Info, ChevronDown, ChevronUp, Zap, ArrowRight } from "lucide-react";
-import { getScoreTextLabel } from "@/lib/scoreLabels";
+import { TrendingUp, AlertTriangle, Info, ChevronDown, ChevronUp, Zap, ArrowRight } from "lucide-react";
 
 interface Props {
   gap: GapAnalysis;
@@ -28,22 +27,6 @@ const DIMENSION_LABELS: Record<string, string> = {
   local_map_score:            "지도·플레이스 노출",
   blog_crank:                 "블로그 활동",
 };
-
-/** 점수 → 수준 레이블 + 색상 (사이트 표준 임계값 75/55/30, lib/scoreLabels.ts와 동일 구간) */
-function getScoreLevel(score: number): { label: string; color: string } {
-  if (score >= 75) return { label: "상위권", color: "text-emerald-700" };
-  if (score >= 55) return { label: "중위권", color: "text-blue-600" };
-  if (score >= 30) return { label: "개선 구간", color: "text-orange-700" };
-  return { label: "시작 단계", color: "text-red-700" };
-}
-
-/** 총점 배지 색상 — getScoreTextLabel과 동일한 75/55/30 임계값 사용 */
-function scoreBadgeCls(score: number): string {
-  if (score >= 75) return "bg-emerald-50 text-emerald-700 border-emerald-100";
-  if (score >= 55) return "bg-blue-50 text-blue-700 border-blue-100";
-  if (score >= 30) return "bg-amber-50 text-amber-700 border-amber-200";
-  return "bg-red-50 text-red-700 border-red-100";
-}
 
 /** 점수 근거 설명 패널 */
 function ScoreBasisPanel() {
@@ -92,40 +75,38 @@ export function GapAnalysisCard({ gap }: Props) {
 
   const top3WithGap = dimensions
     .filter((d) => d.gap_to_top > 0)
-    .sort((a, b) => b.priority - a.priority)
+    .sort((a, b) => a.priority - b.priority)   // priority 1 = 개선 효과가 가장 큰 항목(백엔드 models/gap.py) — 내림차순이면 효과가 가장 작은 항목이 먼저 나온다
     .slice(0, 3);
 
   const opportunities = dimensions
     .filter((d) => d.gap_to_top === 0 && (d.my_score ?? 0) === 0)
     .slice(0, 2);
 
-  const myScore = gap.vs_top?.my_score ?? 0;
-  const topCompetitorScore = gap.vs_top?.top_competitor_score ?? 0;
-  const iAmAhead = myScore >= topCompetitorScore;
-  const estimatedScore = gap.estimated_score_if_fixed ?? 0;
-  const showEstimate = estimatedScore > myScore + 0.5;
-
-  const myLevel = getScoreLevel(Math.round(myScore));
+  const collected = gap.top_competitor_collected;
+  const estimated = gap.is_competitor_estimated === true;
 
   return (
     <div className="bg-white rounded-xl p-4 md:p-6 shadow-sm">
       {/* 헤더 */}
       <div className="flex items-center gap-2 mb-1">
         <TrendingUp className="w-4 h-4 text-orange-700 shrink-0" />
-        <div className="text-base font-bold text-gray-800">
-          {iAmAhead ? "경쟁사가 앞선 세부 항목" : "1위와 나의 격차 분석"}
-        </div>
+        <div className="text-base font-bold text-gray-800">{estimated ? "보강이 필요할 수 있는 항목 (추정)" : "경쟁 가게와 차이가 큰 항목"}</div>
       </div>
       <p className="text-sm text-gray-600 mb-2 leading-relaxed">
-        {iAmAhead
-          ? "총점은 경쟁사보다 앞서지만, 아래 세부 항목은 경쟁사가 더 높습니다. 격차를 더 벌리려면 이 항목들을 개선하세요."
-          : "최고 점수 경쟁사 대비 나의 부족한 항목을 우선순위 순으로 보여줍니다."}
-        {gap.vs_top?.top_competitor_name && (
+        {estimated
+          ? "실제 경쟁 가게의 측정값이 아니라 고정 기준과의 차이로 계산한 추정입니다. 경쟁 가게를 등록하고 측정하면 실제 비교로 바뀝니다."
+          : "경쟁 가게와 항목별로 비교해 내 가게가 부족한 항목을 우선순위 순으로 보여줍니다."}
+        {!estimated && gap.vs_top?.top_competitor_name && (
           <span className="ml-1 text-gray-600">
             (비교 대상: <strong>{gap.vs_top.top_competitor_name}</strong>)
           </span>
         )}
       </p>
+      {collected === false && (
+        <p className="text-sm text-amber-700 mb-2 leading-relaxed">
+          비교 대상 가게의 스마트플레이스·리뷰 정보는 아직 수집되지 않아 AI 노출 항목만 비교했습니다. 수집이 끝나면 다른 항목도 비교됩니다.
+        </p>
+      )}
 
       {/* 점수 근거 토글 */}
       <button
@@ -176,88 +157,15 @@ export function GapAnalysisCard({ gap }: Props) {
               })}
             </div>
           ) : (
-            (() => {
-              const competitorScore = gap.vs_top?.top_competitor_score ?? 0;
-              const competitorName = gap.vs_top?.top_competitor_name ?? "경쟁사";
-              const compLevel = getScoreLevel(Math.round(competitorScore));
-
-              if (myScore >= competitorScore) {
-                return (
-                  <div className="bg-emerald-50 rounded-xl p-4 text-sm">
-                    <div className="font-semibold mb-3 flex items-center gap-1.5 text-emerald-700">
-                      <CheckCircle className="w-4 h-4 shrink-0" />
-                      이 경쟁사보다 AI 노출 점수가 높습니다
-                    </div>
-                    {/* 상태 비교 */}
-                    <div className="flex items-center gap-6 mb-3">
-                      <div className="text-center">
-                        <span className={`inline-block text-sm font-semibold px-3 py-1 rounded-full border ${scoreBadgeCls(myScore)}`}>
-                          {getScoreTextLabel(myScore)}
-                        </span>
-                        <div className={`text-sm font-semibold mt-1 ${myLevel.color}`}>{myLevel.label}</div>
-                        <div className="text-sm text-gray-600 mt-0.5">내 가게</div>
-                      </div>
-                      <div className="text-gray-300 text-xl">&gt;</div>
-                      <div className="text-center">
-                        <span className={`inline-block text-sm font-semibold px-3 py-1 rounded-full border ${scoreBadgeCls(competitorScore)}`}>
-                          {getScoreTextLabel(competitorScore)}
-                        </span>
-                        <div className={`text-sm font-semibold mt-1 ${compLevel.color}`}>{compLevel.label}</div>
-                        <div className="text-sm text-gray-600 mt-0.5">{competitorName}</div>
-                      </div>
-                    </div>
-                    <p className="text-sm text-emerald-700">
-                      현재 등록된 경쟁사 중 1위입니다. 경쟁사를 더 추가해 비교 범위를 넓혀보세요.
-                    </p>
-                  </div>
-                );
-              } else {
-                return (
-                  <div className="bg-amber-50 rounded-xl p-4 text-sm">
-                    <div className="font-semibold mb-3 flex items-center gap-1.5 text-amber-800">
-                      <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
-                      항목별 비교 데이터 수집 중
-                    </div>
-                    {/* 상태 비교 */}
-                    <div className="flex items-center gap-6 mb-3">
-                      <div className="text-center">
-                        <span className={`inline-block text-sm font-semibold px-3 py-1 rounded-full border ${scoreBadgeCls(myScore)}`}>
-                          {getScoreTextLabel(myScore)}
-                        </span>
-                        <div className={`text-sm font-semibold mt-1 ${myLevel.color}`}>{myLevel.label}</div>
-                        <div className="text-sm text-gray-600 mt-0.5">내 가게</div>
-                      </div>
-                      <div className="text-gray-300 text-xl">&lt;</div>
-                      <div className="text-center">
-                        <span className={`inline-block text-sm font-semibold px-3 py-1 rounded-full border ${scoreBadgeCls(competitorScore)}`}>
-                          {getScoreTextLabel(competitorScore)}
-                        </span>
-                        <div className={`text-sm font-semibold mt-1 ${compLevel.color}`}>{compLevel.label}</div>
-                        <div className="text-sm text-gray-600 mt-0.5">{competitorName}</div>
-                      </div>
-                    </div>
-                    <p className="text-sm text-amber-700 mb-2">
-                      경쟁 가게가 새로 등록됐거나 아직 첫 측정이 실행되지 않아 항목별 세부 비교가 준비되지 않았습니다.
-                    </p>
-                    <div className="bg-white rounded-lg p-3 border border-amber-200 space-y-1.5 text-sm">
-                      <p className="text-gray-700 font-medium">해결 방법</p>
-                      <p className="text-gray-600 flex items-start gap-1.5">
-                        <span className="text-amber-700 font-bold shrink-0">①</span>
-                        <span><strong>지금 바로:</strong> 경쟁사 페이지 상단 &ldquo;AI 측정 시작&rdquo; 버튼을 누르면 즉시 항목별 비교가 나타납니다.</span>
-                      </p>
-                      <p className="text-gray-600 flex items-start gap-1.5">
-                        <span className="text-amber-700 font-bold shrink-0">②</span>
-                        <span><strong>자동 해소:</strong> 다음 자동 측정(새벽 2시) 후 자동으로 채워집니다.</span>
-                      </p>
-                    </div>
-                  </div>
-                );
-              }
-            })()
+            <div className="bg-gray-50 rounded-xl p-4 text-sm text-gray-700 leading-relaxed">
+              {collected === true
+                ? "이번 비교에서는 경쟁 가게보다 뚜렷하게 부족한 항목이 확인되지 않았습니다. 측정 시점에 따라 달라질 수 있어 추이를 계속 확인하세요."
+                : "항목별 비교에 쓸 경쟁 가게 정보가 아직 충분하지 않습니다. 경쟁사 페이지 상단의 “AI 측정 시작”을 누르거나 다음 자동 측정(새벽 2시) 뒤에 다시 확인하세요."}
+            </div>
           )}
 
           {/* 선점 기회 */}
-          {opportunities.length > 0 && (
+          {opportunities.length > 0 && collected === true && (
             <div className="mt-3 pt-3 border-t border-gray-100">
               <div className="text-sm font-semibold text-emerald-700 mb-2">
                 <Zap className="w-4 h-4 inline-block shrink-0" aria-hidden="true" /> 선점 기회 — 경쟁사도 아직 없는 항목
@@ -280,16 +188,6 @@ export function GapAnalysisCard({ gap }: Props) {
             </div>
           )}
 
-          {/* 예상 점수 */}
-          {showEstimate && (
-            <div className="mt-4 bg-blue-50 rounded-xl p-3 text-sm text-blue-700">
-              위 항목 개선 시 예상 수준:{" "}
-              <strong className={getScoreLevel(Math.round(estimatedScore)).color}>{getScoreLevel(Math.round(estimatedScore)).label}</strong>{" "}
-              {myLevel.label !== getScoreLevel(Math.round(estimatedScore)).label && (
-                <span className="text-blue-600 text-sm">(현재 {myLevel.label} → {getScoreLevel(Math.round(estimatedScore)).label})</span>
-              )}
-            </div>
-          )}
         </>
       )}
     </div>

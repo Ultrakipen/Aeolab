@@ -479,9 +479,15 @@ def analyze_gap(
     weights = get_weights_for_context(context)
     reasons = _GAP_REASONS[ctx]
 
-    # 1위 경쟁사 찾기
+    # 1위 경쟁사 찾기 — 스마트플레이스·리뷰 등을 수집한 경쟁사가 있으면 그중에서 고른다(2026-12-02).
+    # 수집 전 경쟁사의 점수는 AI 노출 한 항목만의 값이라 수집된 경쟁사와 같은 척도가 아니다.
+    # 수집 여부 기록이 없는 과거 스캔은 기존대로 전체에서 고른다.
     sorted_comps = sorted(competitor_scores, key=lambda x: x.get("score", 0), reverse=True)
+    _collected = [c for c in sorted_comps if c.get("synced") is True]
+    if _collected:
+        sorted_comps = _collected
     top_comp = sorted_comps[0] if sorted_comps else None
+    _top_collected = top_comp.get("synced") if top_comp else None
 
     top_name = top_comp["name"] if top_comp else "경쟁사"
     top_score = top_comp["score"] if top_comp else my_total_score
@@ -697,6 +703,7 @@ def analyze_gap(
         keyword_gap=keyword_gap,
         growth_stage=growth_stage,
         is_competitor_estimated=_is_competitor_estimated,
+        top_competitor_collected=_top_collected,
     )
 
 
@@ -890,6 +897,7 @@ async def analyze_gap_from_db(business_id: str, supabase) -> Optional[GapAnalysi
                 "name": comp_name,
                 "score": float(data.get("score", 0)),
                 "breakdown": data.get("breakdown", {}),
+                "synced": data.get("synced") if isinstance(data.get("synced"), bool) else None,   # 수집 여부(과거 스캔은 None)
             })
             # 1순위: 실제 크롤링 텍스트 / 2순위: Gemini 시뮬레이션 추측 excerpt (scan.py 저장)
             excerpt = data.get("excerpt", "")

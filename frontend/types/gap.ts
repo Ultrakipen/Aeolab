@@ -55,6 +55,10 @@ export interface GapAnalysis {
   analyzed_at: string;
   context: ScanContext;
   vs_top: CompetitorGap;
+  /** 비교 대상 경쟁사의 스마트플레이스·리뷰 등을 수집했는지(true/false), 과거 스캔은 null */
+  top_competitor_collected?: boolean | null;
+  /** true = 실제 경쟁 가게 데이터가 아니라 고정 기준값과 비교한 추정(경쟁사 미등록·미측정) */
+  is_competitor_estimated?: boolean;
   dimensions: DimensionGap[];
   gap_card_url?: string;
   estimated_score_if_fixed: number;
