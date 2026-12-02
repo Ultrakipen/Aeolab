@@ -606,7 +606,12 @@ export function BusinessManager({ businesses, userId, autoEdit, autoEditId, auto
         has_recent_post: data.has_recent_post ?? prev.has_recent_post,
         has_intro: data.has_intro ?? prev.has_intro,
       }));
-      setSyncSmartplaceMsg("✓ 자동으로 확인했습니다. 저장 버튼을 눌러 반영하세요.");
+      const skipped: string[] = Array.isArray(data.skipped) ? data.skipped : [];
+      setSyncSmartplaceMsg(
+        skipped.length > 0
+          ? `확인한 항목만 반영했습니다. ${skipped.join("·")}은(는) 읽지 못해 체크를 그대로 두었으니 직접 확인해 주세요. 저장 버튼을 눌러 반영하세요.`
+          : "✓ 자동으로 확인했습니다. 저장 버튼을 눌러 반영하세요."
+      );
     } catch {
       setSyncSmartplaceMsg("네트워크 오류. 직접 체크해주세요.");
     } finally {

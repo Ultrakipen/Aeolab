@@ -12,7 +12,7 @@ import {
   Info, ArrowRight, Building2, PlayCircle, Clock, X, Pencil, Pin,
 } from 'lucide-react'
 import { LineChart, Line, ResponsiveContainer } from 'recharts'
-import { CompetitorPlaceCard, computeCoreGap, coreGapToneClass } from '@/components/competitors/CompetitorPlaceCard'
+import { CompetitorPlaceCard, computeCoreGap, coreGapInput, coreGapToneClass } from '@/components/competitors/CompetitorPlaceCard'
 import { ScanProgress } from '@/components/scan/ScanProgress'
 import { syncCompetitorPlace } from '@/lib/api'
 import { PLAN_PRICES } from '@/lib/plans'
@@ -2531,14 +2531,8 @@ export function CompetitorsClient({
                         {/* 핵심 격차 1줄 — "상세" 클릭 없이 목록에서 바로 보이도록(2026-09-02).
                             스캔 여부와 무관하게 리뷰·블로그·소개글/메뉴만으로 계산 가능. */}
                         {(() => {
-                          const gap = computeCoreGap({
-                            myReviewCount,
-                            compReviewCount: c.place_review_count ?? 0,
-                            myBlogMentions,
-                            compBlogMentions: c.blog_mention_count,
-                            compHasIntro: c.place_has_intro,
-                            compHasMenu: c.place_has_menu,
-                          })
+                          // 수집하지 않은 경쟁사의 DB 기본값(0·False)을 격차로 말하지 않는다 — coreGapInput 이 확인 전 값을 뺀다
+                          const gap = computeCoreGap(coreGapInput({ competitor: c, myReviewCount, myBlogMentions }))
                           if (!gap) return null
                           return (
                             <div

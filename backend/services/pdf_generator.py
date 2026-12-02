@@ -1119,7 +1119,7 @@ def generate_pdf_report(
     if comp_chart:
         _section_bg(story, "지역 내 경쟁 현황", bg="#f8fafc", fg="#374151")
         story.append(Paragraph(
-            f"등록된 경쟁사와 비교했을 때 우리 가게는 {comp_total_n}곳 중 {comp_my_rank}위입니다. "
+            f"점수가 측정된 경쟁사와 비교했을 때 우리 가게는 {comp_total_n}곳 중 {comp_my_rank}위입니다. "
             "(막대가 길고 초록색일수록 우수)",
             S["body"],
         ))

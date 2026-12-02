@@ -242,3 +242,24 @@
 | 5 | 질문 단위 과금·한도 모델 | 하비코 크레딧 | 질문별 결과표(설계서)를 구현할 때 참고 |
 - 따라 하지 않기(추가): AI가 만든 키워드를 대량 순위 조회, 점수에 자사 상품 구매 효과 표시, 사장님 비밀번호 수집.
 - 효과가 큰 새 기능은 이번 정밀 조사에서도 찾지 못함. 신뢰·표기 품질에서 우리가 이미 앞선 부분(미측정 처리, 측정 시각, 변화 단정 금지)은 유지.
+
+## 11. 미수집 기본값 1단계 수정 (2026-12-02, 사용자 승인)
+점검 근거: §8-2 후속으로 보조 에이전트가 18건을 보고했고, 그중 직접 확인한 7건(A1·A3·A4·A5·A7·A8·A10)이 사실이었다. 나머지 11건은 직접 확인하지 못했다(2단계 대상).
+
+| # | 수정 | 파일 |
+|---|---|---|
+| A8 | 설정 화면 '스마트플레이스 확인'이 읽지 못한 항목을 False 로 저장해 사장님 체크(True)를 덮어쓰던 것 → **읽은 항목만 저장**, 응답에 `skipped` | `routers/business.py`, `BusinessManager.tsx` |
+| A1 | 경쟁사 목록·상세 카드의 "핵심 격차"가 미수집 경쟁사에 "소개글 미등록 — 선점 기회"를 말하던 것 → `coreGapInput`이 수집 전·0 값을 뺌 | `CompetitorPlaceCard.tsx`, `CompetitorsClient.tsx` |
+| A3 | 비교표가 `*_measured` 플래그를 무시 → `sp_flag`가 읽음 | `services/place_compare.py` |
+| A4 | 내 비교 점수가 읽지 못한 항목을 0점으로 넣던 것 → 입력으로 채우지 않은 미측정 항목이 있으면 점수 없음 | `services/compare_score.py` |
+| A5 | 경쟁사를 처음 수집하면 "리뷰 N개 증가" 알림 → 수집 전·첫 기록은 비교 안 함, 기준값 초기화, 사진 수 알림 제외 | `services/competitor_change.py`, `scheduler/jobs.py` |
+| A10 | CSV·PDF 순위표에 점수 없는 경쟁사를 0점으로 → 제외, PDF 문구 "점수가 측정된 경쟁사" | `routers/report.py`, `pdf_generator.py` |
+| 승인 | 비교표 "사진 수" 행 제거 | `place_compare.py` |
+| 승인 | 내 가게 점검이 30일을 넘었거나 점검 시각을 모르면 소개글·소식·메뉴 "확인 전" + 화면 안내 | `place_compare.py`, `PlaceCompareTable.tsx` |
+| 승인 | `/quick` 가짜 진행 표시 제거(배포) | `quick/page.tsx` |
+
+- **점검 시각의 기준은 `businesses.smart_place_auto_checked_at`** 이다. 저장된 결과(`scan_results.smart_place_completeness_result`)의 스캔 시각은 이전 결과를 복사한 것일 수 있어(예: 스캔 8월 26일, 실제 점검 5월 13일) 쓰지 않는다.
+- 비교 API가 점검 결과가 비어 있을 때 저장하는 `_sync_my_place_completeness`가 `*_measured`와 점검 시각을 저장하지 않던 것도 고쳤다(`partial_failures`를 플래그로 남기고 `smart_place_auto_checked_at` 기록).
+- 영향: 운영 사업장 3곳의 점검이 150~202일 전이라 비교표의 내 가게 소개글·소식·메뉴가 "확인 전"으로 바뀐다(사장님 체크 값은 유지). `*_measured=False` 저장 행은 현재 0건이라 A3·A4는 잠재 위험이었다. A5도 현재 데이터에서는 알림 후보 0건(재발 방지).
+- 남은 것: 2단계(A2·A6·A7·A9·A11·A15·A17·A18, 직접 확인 후 수정), 3단계(A12~A14 점수 공식 불일치 — 사장님과 상의). compare_score 에는 30일 규칙을 적용하지 않았다(경쟁사 페이지 순위가 사라지는 범위가 커서) — 비교표와 기준이 다르다.
+- 시험: 신규 4파일(`test_unmeasured_pass2`, `test_core_gap_input_render`, `test_place_compare_table_render`, 확장된 `test_place_compare_unmeasured`)과 변이 검증 10건(수정을 빼면 모두 실패).

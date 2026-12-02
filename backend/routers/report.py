@@ -88,9 +88,12 @@ async def _fetch_competitor_profiles(supabase, biz_id: str, competitor_scores: d
     raw = competitor_scores or {}
     profiles = []
     for c in comp_rows:
-        entry = raw.get(c["id"]) or {} if isinstance(raw, dict) else {}
-        score = float(entry.get("score", 0)) if isinstance(entry, dict) else float(entry or 0)
-        profiles.append({"name": c["name"], "score": score})
+        entry = raw.get(c["id"]) if isinstance(raw, dict) else None
+        raw_score = entry.get("score") if isinstance(entry, dict) else entry
+        # 점수가 없는 경쟁사(미측정·방식 변경으로 건너뜀)를 0점으로 만들어 순위표 아래에 넣으면 내 순위가 부풀려진다(2026-12-02)
+        if isinstance(raw_score, bool) or not isinstance(raw_score, (int, float)):
+            continue
+        profiles.append({"name": c["name"], "score": float(raw_score)})
     return profiles
 
 
@@ -3085,11 +3088,17 @@ async def _sync_my_place_completeness(biz_id: str, naver_place_id: str, supabase
             _logger.warning(f"_sync_my_place_completeness 크롤링 실패 [{biz_id}]: {data['error']}")
             return
 
+        # 크롤러가 일부 화면을 읽지 못했다고 알려 주는 정보(partial_failures)를 측정 플래그로 남긴다 —
+        # 읽지 못한 항목의 False 가 "없음"으로 보이지 않게(services/place_compare.sp_flag 가 읽는다).
+        _pf = set(data.get("partial_failures") or [])
         sp_result = {
             "has_faq":         data.get("has_faq", False),
             "has_intro":       data.get("has_intro", False),
+            "intro_measured":  "info_intro" not in _pf,
             "has_recent_post": data.get("has_recent_post", False),
+            "recent_post_measured": "recent_post" not in _pf,
             "has_menu":        data.get("has_menu", False),
+            "menu_measured":   "menu" not in _pf,
             "has_hours":       data.get("has_hours", False),
             "photo_count":     data.get("photo_count", 0),
             "completeness_score": 0,
@@ -3120,6 +3129,12 @@ async def _sync_my_place_completeness(biz_id: str, naver_place_id: str, supabase
                 .update({"smart_place_completeness_result": sp_result})
                 .eq("id", scan_row.data["id"])
             )
+            # 실제 점검 시각 기록 — 비교표가 "얼마나 오래된 점검인지"를 판단하는 기준
+            await execute(
+                supabase.table("businesses")
+                .update({"smart_place_auto_checked_at": datetime.now(timezone.utc).isoformat()})
+                .eq("id", biz_id)
+            )
             _logger.info(f"_sync_my_place_completeness 저장 완료 [{biz_id}]")
     except Exception as e:
         _logger.warning(f"_sync_my_place_completeness 오류 [{biz_id}]: {e}")
@@ -3149,7 +3164,7 @@ async def get_place_compare(biz_id: str, background_tasks: BackgroundTasks, user
     # 내 사업장 정보
     biz = (await execute(
         supabase.table("businesses")
-        .select("name, review_count, avg_rating, blog_mention_count, has_faq, has_intro, has_recent_post, naver_place_id, review_stats_source")
+        .select("name, review_count, avg_rating, blog_mention_count, has_faq, has_intro, has_recent_post, naver_place_id, review_stats_source, smart_place_auto_checked_at")
         .eq("id", biz_id).single()
     )).data
     if not biz:
@@ -3193,9 +3208,10 @@ async def get_place_compare(biz_id: str, background_tasks: BackgroundTasks, user
     competitors = (await _comp_task).data or []
 
     # 값 매핑·판정은 services/place_compare.py — 확인하지 못한 값은 None("확인 전")이고 평균·판정에서 빠진다(2026-12-02)
-    from services.place_compare import build_my_values, build_competitor_values, compare as compare_places
+    from services.place_compare import build_my_values, build_competitor_values, compare as compare_places, my_check_info
 
-    my_data = build_my_values(biz, sp_auto)
+    # 점검 시각은 businesses.smart_place_auto_checked_at — 저장된 결과의 스캔 시각은 이전 결과의 복사본일 수 있어 쓰지 않는다
+    my_data = build_my_values(biz, sp_auto, biz.get("smart_place_auto_checked_at"))
     comp_data = [
         {
             "id": c.get("id", ""),
@@ -3217,6 +3233,7 @@ async def get_place_compare(biz_id: str, background_tasks: BackgroundTasks, user
         "rows": compared["rows"],
         "gaps": compared["gaps"],
         "strengths": compared["strengths"],
+        "my_check": my_check_info(sp_auto, biz.get("smart_place_auto_checked_at")),
         "has_competitor_data": has_competitor_data,
         "synced_at": synced_at,
         # 하위호환 필드 (기존 API 사용자)

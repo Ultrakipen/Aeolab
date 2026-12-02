@@ -138,12 +138,24 @@ function buildIssues(result: TrialScanResult, track1: number, track2: number, ca
   return issues.slice(0, 3);
 }
 
-const SCAN_STEPS = [
-  "검색어 생성 중",
-  "AI에 내 가게 물어보는 중",
-  "결과 분석 중",
-  "점수 계산 중",
+// 서버는 측정이 끝날 때 한 번에 응답한다 — 항목별 실제 진행을 알 수 없어 순서·완료 표시를 하지 않는다(2026-12-02).
+// 예전에는 700ms 타이머로 앞 항목을 ✓ 처리하고 진행바를 채웠는데, 실제로 끝났는지와 무관한 표시였다.
+const SCAN_ITEMS = [
+  "검색어 만들기",
+  "AI에게 내 가게 물어보기",
+  "결과 분석",
+  "점수 계산",
 ];
+
+function ElapsedTime() {
+  const [sec, setSec] = useState(0);
+  useEffect(() => {
+    const startedAt = Date.now();
+    const id = setInterval(() => setSec(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <span className="font-semibold tabular-nums text-gray-800">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, "0")}</span>;
+}
 
 type Step = "form" | "scanning" | "result";
 
@@ -156,7 +168,6 @@ export default function QuickPage() {
   const [category, setCategory] = useState("restaurant");
   const [result, setResult] = useState<TrialScanResult | null>(null);
   const [error, setError]   = useState("");
-  const [scanStep, setScanStep] = useState(0);
   const [cooldownMs, setCooldownMs] = useState(0);
 
   useEffect(() => {
@@ -189,15 +200,6 @@ export default function QuickPage() {
 
     setError("");
     setStep("scanning");
-    setScanStep(0);
-
-    const stepInterval = setInterval(() => {
-      setScanStep((prev) => {
-        if (prev < SCAN_STEPS.length - 1) return prev + 1;
-        clearInterval(stepInterval);
-        return prev;
-      });
-    }, 700);
 
     try {
       const data = await trialScan({
@@ -211,8 +213,6 @@ export default function QuickPage() {
         has_intro: false,
       });
 
-      clearInterval(stepInterval);
-      setScanStep(SCAN_STEPS.length - 1);
       recordTrialUse();
 
       // 회원가입 시 자동입력용 prefill 저장
@@ -227,7 +227,6 @@ export default function QuickPage() {
       setResult(data);
       setStep("result");
     } catch (err: unknown) {
-      clearInterval(stepInterval);
       if (err instanceof ApiError && err.code === "TRIAL_LIMIT") {
         setError("하루 무료 체험 한도(3회)에 도달했습니다. 내일 다시 시도하거나 회원가입 후 이용하세요.");
         recordTrialUse();
@@ -283,7 +282,7 @@ export default function QuickPage() {
                 <span className="text-green-700 font-bold">✓</span> 회원가입 불필요
               </span>
               <span className="text-sm text-gray-600 flex items-center gap-1">
-                <span className="text-green-700 font-bold">✓</span> 무료
+                <span className="text-green-700 font-bold">✓</span> 하루 3회까지
               </span>
             </div>
 
@@ -415,41 +414,21 @@ export default function QuickPage() {
               AI에게 &ldquo;{region} {CATEGORIES.find(c => c.value === category)?.label ?? "가게"} 추천&rdquo;을<br />물어보고 있습니다
             </p>
 
-            {/* 진행 단계 */}
-            <div className="space-y-3 text-left">
-              {SCAN_STEPS.map((s, i) => (
-                <div
-                  key={i}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base transition-all ${
-                    i < scanStep
-                      ? "bg-green-50 text-green-700"
-                      : i === scanStep
-                      ? "bg-blue-50 text-blue-700 font-semibold"
-                      : "bg-gray-50 text-gray-600"
-                  }`}
-                >
-                  <span className="w-5 h-5 flex items-center justify-center shrink-0">
-                    {i < scanStep ? (
-                      <svg className="w-5 h-5 text-green-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    ) : i === scanStep ? (
-                      <span className="w-4 h-4 border-2 border-blue-400 border-t-blue-600 rounded-full animate-spin inline-block" />
-                    ) : (
-                      <span className="w-3 h-3 rounded-full bg-gray-200 inline-block" />
-                    )}
-                  </span>
-                  {s}
-                </div>
-              ))}
-            </div>
+            <p className="text-sm text-gray-600 mb-6">
+              경과 시간 <ElapsedTime /> · 측정이 끝나면 결과가 자동으로 나타납니다
+            </p>
 
-            {/* 진행 바 */}
-            <div className="mt-8 h-2 bg-gray-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-green-500 rounded-full transition-all duration-700"
-                style={{ width: `${((scanStep + 1) / SCAN_STEPS.length) * 100}%` }}
-              />
+            {/* 이번 측정에 포함되는 항목 — 항목별 진행 상태는 알 수 없어 표시하지 않는다 */}
+            <div className="rounded-xl bg-gray-50 px-4 py-4 text-left">
+              <p className="text-sm font-semibold text-gray-700 mb-2">이번 측정에 포함되는 항목</p>
+              <ul className="space-y-1.5">
+                {SCAN_ITEMS.map((item) => (
+                  <li key={item} className="flex items-start gap-2 text-base text-gray-700">
+                    <span className="shrink-0 mt-2 w-1.5 h-1.5 rounded-full bg-gray-400 inline-block" aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         )}
@@ -539,7 +518,7 @@ export default function QuickPage() {
                   ))}
                 </div>
                 <p className="text-sm text-amber-700 mt-3">
-                  이 키워드를 스마트플레이스 소개글·FAQ에 추가하면 AI 노출이 개선됩니다.
+                  내 가게에 실제로 해당하는 키워드라면 스마트플레이스 소개글·FAQ에 담는 것이 AI 노출에 도움이 될 수 있습니다.
                 </p>
               </div>
             )}

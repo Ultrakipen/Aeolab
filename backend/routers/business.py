@@ -706,16 +706,26 @@ async def sync_smartplace_completeness(biz_id: str, user=Depends(get_current_use
     if result.get("error"):
         return {"success": False, "error": result["error"]}
 
-    # DB 업데이트
-    update_data = {
-        "has_faq": result.get("has_faq", False),
-        "has_recent_post": result.get("has_recent_post", False),
-        "has_intro": result.get("has_intro", False),
-    }
-    try:
-        supabase.table("businesses").update(update_data).eq("id", biz_id).execute()
-    except Exception as e:
-        logger.warning(f"smartplace completeness DB update failed: {e}")
+    # DB 업데이트 — 실제로 읽은 항목만 쓴다(2026-12-02). 읽지 못한 항목의 False 는 "없음"이 아니라 확인 전이라
+    # 사장님이 직접 체크해 둔 True 를 덮어쓰면 안 된다(스캔 경로 scan.py 는 측정 플래그가 True 일 때만 쓴다).
+    # has_faq: Q&A 탭이 폐기돼(2026-05-01) 측정 플래그가 없다 — 읽어 낸 True 만 반영하고 False 로 덮어쓰지 않는다.
+    update_data: dict = {}
+    skipped: list[str] = []
+    if result.get("recent_post_measured"):
+        update_data["has_recent_post"] = bool(result.get("has_recent_post"))
+    else:
+        skipped.append("소식")
+    if result.get("intro_measured"):
+        update_data["has_intro"] = bool(result.get("has_intro"))
+    else:
+        skipped.append("소개글")
+    if result.get("has_faq") is True:
+        update_data["has_faq"] = True
+    if update_data:
+        try:
+            supabase.table("businesses").update(update_data).eq("id", biz_id).execute()
+        except Exception as e:
+            logger.warning(f"smartplace completeness DB update failed: {e}")
 
     if not is_admin:
         _cache.set(f"smartplace_sync_cooldown:{biz_id}", 1, ttl=_REVIEW_SYNC_COOLDOWN)
@@ -723,6 +733,7 @@ async def sync_smartplace_completeness(biz_id: str, user=Depends(get_current_use
     return {
         "success": True,
         **update_data,
+        "skipped": skipped,   # 읽지 못해 그대로 둔 항목
         "completeness_score": result.get("completeness_score", 0),
     }
 

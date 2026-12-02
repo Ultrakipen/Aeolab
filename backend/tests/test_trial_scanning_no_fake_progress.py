@@ -67,3 +67,24 @@ def test_all_items_listed_the_same_at_every_step_and_elapsed_time_shown(rendered
     for item in ("네이버 검색 순위 확인", "ChatGPT에 손님처럼 50번 질문", "업종 키워드 분석", "경쟁 가게 블로그 건수 집계", "결과 정리"):
         assert item in t, item
     assert "경과 시간" in t and "0:00" in t and "이번 측정에 포함되는 항목" in t
+
+
+# ── /quick(간이 진단)도 같은 규칙 — 실제 노출되는 공개 페이지(사이트맵 등록) ─────────────────────────────
+def _quick_source():
+    p = os.path.join(FE, "app", "(public)", "quick", "page.tsx")
+    return open(p, encoding="utf-8").read()
+
+
+def test_quick_page_has_no_timer_driven_progress():
+    src = _quick_source()
+    scanning = src[src.index('step === "scanning"'):src.index('step === "result"')]
+    assert "scanStep" not in src and "SCAN_STEPS" not in src and "stepInterval" not in src
+    assert "<svg" not in scanning                                    # 항목별 ✓ 표시 없음
+    assert "width: `${" not in scanning                              # 시간으로 채우는 진행바 없음
+    assert "경과 시간" in scanning and "이번 측정에 포함되는 항목" in scanning
+
+
+def test_quick_page_copy_has_no_duplicate_badge_or_certain_effect():
+    src = _quick_source()
+    assert src.count("</span> 무료\n") == 1                          # '✓ 무료'가 두 번 나오던 것
+    assert "AI 노출이 개선됩니다" not in src

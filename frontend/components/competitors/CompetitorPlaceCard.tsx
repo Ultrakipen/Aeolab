@@ -258,6 +258,40 @@ export interface CoreGap {
   tone: CoreGapTone;
 }
 
+/**
+ * 핵심 격차 입력값 정리 — 확인하지 못한 값은 null/undefined 로 넘겨 격차 계산에서 뺀다(2026-12-02).
+ * 이전에는 아직 수집하지 않은 경쟁사의 DB 기본값(리뷰 0, 소개글·메뉴 False)이 그대로 들어가
+ * "경쟁사 소개글 미등록 — 선점 기회"처럼 확인하지 않은 사실을 말했다.
+ * - 경쟁사는 플레이스 수집(place_synced_at)이 있을 때만 리뷰·소개글·메뉴를 쓴다.
+ * - 리뷰·블로그 수 0 은 수집 실패와 구분할 수 없어 확인 전이다(내 가게 쪽도 같다).
+ */
+export function coreGapInput({
+  competitor,
+  myReviewCount,
+  myBlogMentions,
+}: {
+  competitor: {
+    place_synced_at?: string | null;
+    place_review_count?: number | null;
+    place_has_intro?: boolean | null;
+    place_has_menu?: boolean | null;
+    blog_mention_count?: number | null;
+  };
+  myReviewCount: number | null | undefined;
+  myBlogMentions: number | null | undefined;
+}) {
+  const synced = !!competitor.place_synced_at;
+  const positive = (v: number | null | undefined): number | null => (typeof v === "number" && v > 0 ? v : null);
+  return {
+    myReviewCount: positive(myReviewCount),
+    compReviewCount: synced ? positive(competitor.place_review_count) : null,
+    myBlogMentions: positive(myBlogMentions),
+    compBlogMentions: positive(competitor.blog_mention_count),
+    compHasIntro: synced ? competitor.place_has_intro ?? undefined : undefined,
+    compHasMenu: synced ? competitor.place_has_menu ?? undefined : undefined,
+  };
+}
+
 export function computeCoreGap({
   myReviewCount,
   compReviewCount,
@@ -266,8 +300,8 @@ export function computeCoreGap({
   compHasIntro,
   compHasMenu,
 }: {
-  myReviewCount: number;
-  compReviewCount: number;
+  myReviewCount: number | null;
+  compReviewCount: number | null;
   myBlogMentions: number | null;
   compBlogMentions: number | null | undefined;
   compHasIntro?: boolean;
@@ -276,13 +310,15 @@ export function computeCoreGap({
   type Gap = CoreGap & { weight: number };
   const gaps: Gap[] = [];
 
-  const reviewDiff = compReviewCount - myReviewCount;
-  if (Math.abs(reviewDiff) >= 5) {
-    gaps.push(
-      reviewDiff > 0
-        ? { text: `리뷰 ${reviewDiff}개 뒤처짐`, tone: "behind", weight: reviewDiff }
-        : { text: `리뷰 ${-reviewDiff}개 앞섬`, tone: "ahead", weight: -reviewDiff * 0.6 }
-    );
+  if (myReviewCount != null && compReviewCount != null) {
+    const reviewDiff = compReviewCount - myReviewCount;
+    if (Math.abs(reviewDiff) >= 5) {
+      gaps.push(
+        reviewDiff > 0
+          ? { text: `리뷰 ${reviewDiff}개 뒤처짐`, tone: "behind", weight: reviewDiff }
+          : { text: `리뷰 ${-reviewDiff}개 앞섬`, tone: "ahead", weight: -reviewDiff * 0.6 }
+      );
+    }
   }
 
   if (myBlogMentions != null && compBlogMentions != null) {
@@ -321,8 +357,8 @@ export function coreGapToneClass(tone: CoreGapTone): string {
 }
 
 function CoreGapBadge(props: {
-  myReviewCount: number;
-  compReviewCount: number;
+  myReviewCount: number | null;
+  compReviewCount: number | null;
   myBlogMentions: number | null;
   compBlogMentions: number | null | undefined;
   compHasIntro?: boolean;
@@ -527,14 +563,7 @@ export function CompetitorPlaceCard({
       )}
 
       {/* 핵심 격차 1줄 — 클릭·스크롤 없이 바로 보이는 위치 */}
-      <CoreGapBadge
-        myReviewCount={myReviewCount}
-        compReviewCount={compReviewCount}
-        myBlogMentions={myBlogMentions}
-        compBlogMentions={competitor.blog_mention_count}
-        compHasIntro={competitor.place_has_intro}
-        compHasMenu={competitor.place_has_menu}
-      />
+      <CoreGapBadge {...coreGapInput({ competitor, myReviewCount, myBlogMentions })} />
 
       {/* 리뷰 수 비교 */}
       <div>

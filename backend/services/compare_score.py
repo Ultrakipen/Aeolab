@@ -47,11 +47,18 @@ def my_compare_score(biz: dict, scan: dict, sp_auto: dict | None = None) -> dict
         return None
 
     sp = sp_auto or {}
-    has_intro = bool(biz.get("has_intro")) or bool((biz.get("naver_intro_draft") or "").strip()) or bool(sp.get("has_intro"))
-    has_recent_post = bool(biz.get("has_recent_post")) or bool(sp.get("has_recent_post"))
-    has_menu = bool(sp.get("has_menu"))
+    if sp.get("error"):
+        sp = {}   # 점검 실패 결과는 측정값이 아니다(error 가 있어도 dict 가 truthy 라 통과하던 것)
+    from services.place_compare import MEASURED_KEY, sp_flag   # 측정 여부를 읽는 공용 규칙(2026-12-02)
+    has_intro = bool(biz.get("has_intro")) or bool((biz.get("naver_intro_draft") or "").strip()) or bool(sp_flag(sp, "has_intro"))
+    has_recent_post = bool(biz.get("has_recent_post")) or bool(sp_flag(sp, "has_recent_post"))
+    has_menu = bool(sp_flag(sp, "has_menu"))
     if not (sp or has_intro or has_recent_post):
         return None   # 스마트플레이스 항목을 한 번도 읽지 못했고 입력도 없다 — 0으로 채우지 않는다
+    # 점검이 "읽지 못했다"고 표시한 항목(측정 플래그 False)은 0점으로 넣지 않는다 — 사장님이 입력으로 채운 항목만 예외
+    for key, have in (("has_intro", has_intro), ("has_recent_post", has_recent_post), ("has_menu", has_menu)):
+        if sp.get(MEASURED_KEY[key]) is False and not have:
+            return None
 
     website = scan.get("website_check_result") or {}
     seo = website.get("score") if isinstance(website, dict) else None

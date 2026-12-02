@@ -4044,11 +4044,11 @@ async def detect_competitor_changes():
         rows, _ = await _far(   # 서버는 .limit()과 무관하게 1,000행까지만 돌려주므로(docs/supabase_row_cap_audit_2026_10_30.md) 페이지로 나눠 읽는다
             lambda: supabase.table("competitors")
             .select(
-                "id, business_id, name, "
+                "id, business_id, name, detail_synced_at, "
                 "has_faq, has_menu, has_recent_post, "
-                "naver_review_count, naver_photo_count, "
+                "naver_review_count, "
                 "prev_has_faq, prev_has_menu, prev_has_recent_post, "
-                "prev_review_count, prev_photo_count"
+                "prev_review_count"
             )
             .eq("is_active", True).order("id"),
             max_rows=100_000,
@@ -4059,35 +4059,10 @@ async def detect_competitor_changes():
         for comp in rows:
             try:
                 comp_id = comp["id"]
-                changes = []
-
-                def _chk_flag(key, prev_key, label):
-                    cur = comp.get(key)
-                    prev = comp.get(prev_key)
-                    if cur is not None and prev is not None and cur != prev:
-                        changes.append(f"{label} {'신규 등록' if cur else '삭제'}")
-
-                def _chk_count(key, prev_key, label):
-                    cur = comp.get(key) or 0
-                    prev = comp.get(prev_key) or 0
-                    diff = cur - prev
-                    if abs(diff) >= 5:
-                        changes.append(f"{label} {abs(diff)}개 {'증가' if diff > 0 else '감소'}")
-
-                _chk_flag("has_faq", "prev_has_faq", "FAQ")
-                _chk_flag("has_menu", "prev_has_menu", "메뉴")
-                _chk_flag("has_recent_post", "prev_has_recent_post", "소식")
-                _chk_count("naver_review_count", "prev_review_count", "리뷰")
-                _chk_count("naver_photo_count", "prev_photo_count", "사진")
-
+                # 판단은 services/competitor_change — 수집 전·첫 기록은 비교하지 않고, 사진 수는 알리지 않는다(2026-12-02)
+                from services.competitor_change import detect_changes
+                changes, update_data = detect_changes(comp)
                 now_iso = datetime.now(timezone.utc).isoformat()
-                update_data = {
-                    "prev_has_faq": comp.get("has_faq"),
-                    "prev_has_menu": comp.get("has_menu"),
-                    "prev_has_recent_post": comp.get("has_recent_post"),
-                    "prev_review_count": comp.get("naver_review_count") or 0,
-                    "prev_photo_count": comp.get("naver_photo_count") or 0,
-                }
 
                 if changes:
                     change_summary = ", ".join(changes)

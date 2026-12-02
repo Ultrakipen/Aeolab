@@ -21,6 +21,7 @@ interface PlaceCompareData {
   gaps: Array<{ field: string; label: string; needs_action: boolean; hint: string }>;
   synced_at?: string;
   strengths?: Array<{ field: string; label: string; type: CompareRow["type"]; compared: number; total: number }>;
+  my_check?: { state: "fresh" | "stale" | "unknown_age" | "error" | "none"; checked_at: string | null; age_days: number | null; max_age_days: number };
   has_competitor_data: boolean;
   mine_name?: string;
   sp_auto_syncing?: boolean;
@@ -192,6 +193,16 @@ export function PlaceCompareTable({ bizId, currentPlan, authToken: initialToken 
         <div className="px-4 md:px-6 py-4 flex items-start gap-2 text-sm text-red-700 bg-red-50 border-b border-red-100">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           {error}
+        </div>
+      )}
+
+      {/* 내 가게 점검 결과를 쓰지 못한 이유 — 오래됐거나 시각을 모르면 소개글·소식·메뉴는 '확인 전'으로 표시한다 */}
+      {data?.my_check && (data.my_check.state === "stale" || data.my_check.state === "unknown_age") && (
+        <div className="px-4 md:px-6 py-3 text-sm text-amber-900 bg-amber-50 border-b border-amber-100 break-keep">
+          {data.my_check.state === "stale" && data.my_check.checked_at
+            ? <>내 가게 스마트플레이스를 마지막으로 점검한 지 <strong>{data.my_check.age_days}일</strong>({new Date(data.my_check.checked_at).toLocaleDateString("ko-KR", { month: "long", day: "numeric" })})이 지나, 소개글·소식·메뉴는 &lsquo;확인 전&rsquo;으로 표시해요. </>
+            : <>내 가게 스마트플레이스를 언제 점검했는지 알 수 없어 소개글·소식·메뉴는 &lsquo;확인 전&rsquo;으로 표시해요. </>}
+          <span className="text-amber-800">직접 체크해 둔 항목은 그대로 반영돼요. 설정에서 스마트플레이스를 다시 확인하면 갱신돼요.</span>
         </div>
       )}
 
