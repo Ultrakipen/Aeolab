@@ -13,7 +13,8 @@ def atomic_write_secret_file(path: str, text: str) -> None:
     tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # 만들 때부터 소유자만 읽기·쓰기
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        # newline="" — 줄바꿈 변환 없이 받은 문자열 그대로 쓴다(윈도에서 LF가 CRLF로 바뀌어 CR이 겹치는 것을 막는다)
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
         os.replace(tmp, path)
     except Exception:

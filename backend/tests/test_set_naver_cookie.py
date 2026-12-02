@@ -139,6 +139,37 @@ def test_full_write_backs_up_replaces_and_keeps_600(tmp_path, monkeypatch):
         assert stat.S_IMODE(os.stat(env_file).st_mode) == 0o600 and stat.S_IMODE(os.stat(bk).st_mode) == 0o600
 
 
+def test_line_endings_are_preserved_exactly_in_backup_and_untouched_lines(tmp_path, monkeypatch):
+    # 2026-12-02 실제 교체에서 .env가 2바이트 줄었다 — 텍스트 모드 읽기가 CRLF를 LF로 바꿨기 때문. 백업은 원본과 바이트 단위로 같아야 한다.
+    import io
+
+    import utils.secure_write as sw
+
+    raw = (b"A=1\r\nNAVER_COOKIE_NID_SES=old_old_old_old_old_old_old_old\r\nB=2\nC=3\r\n"
+           b"NAVER_COOKIE_NID_SES_ISSUED=2026-10-25\nD=4\n")
+    env_file = tmp_path / ".env"
+    env_file.write_bytes(raw)
+    backups = tmp_path / "bk"
+    backups.mkdir()
+    monkeypatch.setattr(snc.time, "strftime", lambda fmt: "TS")
+    real_atomic = sw.atomic_write_secret_file
+
+    def redirect(path, text):
+        if path.startswith("/root/"):
+            path = str(backups / os.path.basename(path))
+        real_atomic(path, text)
+
+    monkeypatch.setattr(sw, "atomic_write_secret_file", redirect)
+    monkeypatch.setenv("NAVER_COOKIE_ENV_PATH", str(env_file))
+    monkeypatch.setattr(sys, "stdin", io.StringIO("NID_SES=" + SES + "\n"))
+    assert snc.main([]) == 0
+    assert (backups / "backend_env_backup_TS_cookie").read_bytes() == raw                 # 백업은 바이트 그대로
+    new = env_file.read_bytes()
+    assert new.startswith(b"A=1\r\n") and b"B=2\nC=3\r\n" in new and new.endswith(b"D=4\n")   # 건드리지 않은 줄의 줄바꿈 유지
+    assert (b"NAVER_COOKIE_NID_SES=" + SES.encode() + b"\r\n") in new                     # 교체한 줄은 원래 줄바꿈(CRLF) 유지
+    assert snc.apply_to_env("K=1\r\n", {"NID_SES": SES}, "2026-12-02").startswith("K=1\r\n")
+
+
 def test_write_uses_the_secure_writer():
     src = open(SCRIPT, encoding="utf-8").read()
     assert "atomic_write_secret_file(env_path" in src and 'open(env_path, "w"' not in src

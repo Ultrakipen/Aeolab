@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 KEYS = {"NID_SES": ("NAVER_COOKIE_NID_SES", "NAVER_COOKIE_NID_SES_ISSUED"),
         "NID_AUT": ("NAVER_COOKIE_NID_AUT", "NAVER_COOKIE_NID_AUT_ISSUED")}
+CR = chr(13)   # 줄바꿈 문자 — 리터럴로 쓰면 편집 도구에 따라 깨지기 쉬워 chr 로 만든다
 _VALUE = re.compile(r"^[A-Za-z0-9%_\-.~+/=|:!*()@$&,]{20,3000}$")   # 쿠키 값에 쓰이는 문자(공백·따옴표·세미콜론 불가)
 
 
@@ -92,7 +93,7 @@ def apply_to_env(env_text: str, cookies: dict[str, str], today: str) -> str:
         if key in updates:
             if key in done:
                 continue                              # 같은 키가 중복돼 있으면 첫 줄만 남긴다
-            out.append(f"{key}={updates[key]}")
+            out.append(f"{key}={updates[key]}" + (CR if line.endswith(CR) else ""))   # 그 줄의 원래 줄바꿈(CRLF)은 유지
             done.add(key)
         else:
             out.append(line)
@@ -125,7 +126,7 @@ def main(argv: list[str]) -> int:
         print(f"[거부] {e} — 아무것도 쓰지 않았습니다.")
         return 2
     env_path = os.environ.get("NAVER_COOKIE_ENV_PATH") or os.path.join(os.path.dirname(HERE), ".env")
-    with open(env_path, "r", encoding="utf-8") as f:
+    with open(env_path, "r", encoding="utf-8", newline="") as f:      # 줄바꿈 문자를 바꾸지 않고 그대로 읽는다(백업이 원본과 같아야 한다)
         before = f.read()
     today = datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
     for name, value in cookies.items():
