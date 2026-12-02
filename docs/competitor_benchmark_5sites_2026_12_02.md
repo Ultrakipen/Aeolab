@@ -499,3 +499,13 @@
 - **실제 구조(실측)**: 엔진(`calc_track1_score_v3_1`)은 순위가 입력으로 오면 반영한다(순위 1위 84.1 / 없음 77.9 / 첫 화면 밖 56.3). 그러나 점수를 계산하는 8개 함수(`trial_scan`·`_save_scan_results`·`_run_quick_scan`·`_run_full_scan`·`simulate_score`·`get_score_delta`·`daily_scan_all`·`delivery_30day_rescan_job`) 어디도 순위를 넘기지 않는다(AST로 확인).
 - **조치**: CLAUDE.md 가중치 표 아래에 주의 문단, `score_engine.py` 주석(동작 불변), 시험 `tests/test_keyword_rank_not_in_score.py` 3건(호출 지점 8개 고정·점수 함수에 순위 입력 코드가 생기면 실패 — 변이로 확인·순위 없음 시 제외·재정규화). 전체 2,883 통과.
 - **미확인**: 순위를 점수에 넣었을 때의 영향(시뮬레이션 안 함), 점수 숫자 렌더 전수(사용자 지시로 제외).
+
+## 33. 저장 필드 읽기-저장 전수 감사·Gemini 표본 영향 점검 (2026-12-03, 사용자: "모두 진행")
+**감사 방법(읽기 전용)**: 운영 최근 스캔 60건의 JSON 컬럼 키 존재 횟수 ↔ 프런트가 읽는 키(`naverResult?.x`·`chatgpt?.x`·`kakao?.x`·`websiteCheck?.x`·`breakdown.x` grep) 대조.
+**결과 — 새 결함 없음**
+- `naver_result`: 화면이 읽지만 저장 안 되는 키는 이미 처리한 것(`blog_checked`·`blog_mentions`·`top_blogs`·`keyword_blog_comparison`·`is_smart_place`·`review_count`) 외에 `avg_rating`(`ScoreEvidenceCard`, 0이면 숨김이라 무해)·`briefing_text/excerpt`(체험 응답 전용, 비면 숨김)·`naver_place_rank`(`ResultTable`, 저장된 `rank`로 대체)뿐 — 모두 안전하게 처리됨.
+- `chatgpt_result.excerpt`(체험 화면, 값이 있을 때만 렌더)·`kakao_result.review_count/avg_rating`(`??` 체인 다음 값으로 넘어감)·`website_check.has_website`(체험, `?? null`)도 무해. `score_breakdown`이 읽는 키는 전부 저장됨.
+- 저장은 되는데 비어 있는 것: `smart_place_completeness_result` 0/60(알려진 것 — 정기 스캔이 저장 못 함, §32의 측정값 컬럼이 보완), `competitor_scores` 0/60(스캔 대상 사업장에 경쟁사 없음 — 알려진 것).
+- `score_breakdown.keyword_search_rank` 키가 있는 21행은 모두 10-18~25의 옛 행(점수 방식 변경 10-26 이전, 미측정을 0점으로 저장) — 공개 안내에 이미 있는 사실.
+**Gemini 표본 영향**: 최근 40건 중 표본 성공이 매우 낮은 날이 있다(11-23 3/100·11-24 21/100·11-25 2/100·10-25~29 4~10/100, 나머지 대부분 76~100). 점수는 "한쪽 AI 측정이 사실상 실패면 다른 쪽만으로 평가"하는 기존 규칙(`score_engine.py:901~906`)으로 처리돼 실패일이 0점으로 세어지지 않는다 — 실패일 트랙2 점수가 12.0(평소 8.0), 통합은 42.4·40.5로 일상 변동(35~44) 안이다. 변화 알림 기준(등급 구간 변경+3점·10점)에도 걸리지 않을 크기. **미확인**: 부분 실패(55~86/100)가 점수에 주는 미세한 영향, 사업장이 늘었을 때 한도 초과 빈도.
+**제외·보류(사유)**: 다른 업종 리뷰 탭 구조는 해당 업종 경쟁사 데이터가 DB에 없어 로컬 네이버 접속이 더 필요 — 파서가 지정 문구가 없으면 None이라 안전하게 실패하므로 첫 해당 업종 사용자가 경쟁사를 등록할 때 로컬 1페이지로 확인. 실제 화면(로그인 필요) 확인은 비밀번호 입력 금지 규칙상 사용자 확인으로 대체(배포 후). 정기 스캔의 점검 결과 직접 저장·죽은 UI 블록 정리는 사용자 결정 대기.
