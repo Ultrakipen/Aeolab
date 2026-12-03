@@ -37,6 +37,28 @@ interface DashboardHeroCardProps {
   staleRescan?: boolean;
 }
 
+/** 닫힌 CollapseSectionWrapper를 열고 하위 서브섹션으로 이동 — ScanResultNavBar.scrollTo와 동일 패턴 */
+function scrollToSection(id: string, subId?: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const toggleBtn = el.querySelector<HTMLButtonElement>("button[aria-expanded]");
+  const isCollapsed = toggleBtn && toggleBtn.getAttribute("aria-expanded") === "false";
+  const doSubScroll = () => {
+    if (!subId) { el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const subEl = document.getElementById(subId);
+    if (!subEl) { el.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const subBtn = subEl.querySelector<HTMLButtonElement>("button[aria-expanded]");
+    if (subBtn && subBtn.getAttribute("aria-expanded") === "false") {
+      subBtn.click();
+      setTimeout(() => subEl.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+    } else {
+      subEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+  if (isCollapsed) { toggleBtn.click(); setTimeout(doSubScroll, 150); }
+  else { doSubScroll(); }
+}
+
 function getStage(score: number): { label: string; labelColor: string; bg: string; cardBorder: string } {
   // 이 점수는 네이버 인기가 아니라 "AI 검색에 얼마나 준비돼 있는가"를 잰다 — 이름을 그에 맞추고,
   // 30~55 구간은 등급("미흡")이 아니라 할 일의 방향("보강 단계")으로 표현한다. lib/scoreLabels.ts getStageView와 동일하게 유지.
@@ -190,6 +212,12 @@ export default function DashboardHeroCard({
     "naver-briefing": "#naver-briefing-anchor",
     "naver-rank":     "#section-detail",
   };
+  const SCROLL_MAP: Record<string, { sectionId: string; subId?: string }> = {
+    "naver-seo":      { sectionId: "section-naver", subId: "naver-seo-anchor" },
+    "naver-aitab":    { sectionId: "section-naver", subId: "naver-aitab-anchor" },
+    "naver-briefing": { sectionId: "section-naver", subId: "naver-briefing-anchor" },
+    "naver-rank":     { sectionId: "section-detail" },
+  };
   // INACTIVE+in_briefing=True: 정보형 노출 확인 → 브리핑 카드 표시 (경쟁순위 대신)
   const naverChannels = isInactiveOrFranchise && !naverInBriefing
     ? [
@@ -259,6 +287,7 @@ export default function DashboardHeroCard({
             <a
               key={card.id}
               href={ANCHOR_MAP[card.id] ?? "#section-naver"}
+              onClick={(e) => { e.preventDefault(); const t = SCROLL_MAP[card.id]; if (t) scrollToSection(t.sectionId, t.subId); else scrollToSection("section-naver"); }}
               className="bg-white rounded-xl border border-gray-200 shadow-sm px-3 py-3 flex flex-row sm:flex-col items-center gap-3 sm:gap-1.5 text-left sm:text-center hover:border-blue-300 hover:shadow-md transition-all group"
             >
               <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-black shrink-0 ${card.iconClass}`}>
@@ -290,6 +319,7 @@ export default function DashboardHeroCard({
         <div className="px-4 pb-4 border-t border-gray-100 pt-3">
           <a
             href={todayActionLink ?? "#section-action"}
+            onClick={(e) => { if (!todayActionLink || todayActionLink.startsWith("#")) { e.preventDefault(); scrollToSection("section-action"); } }}
             className="flex items-center justify-between gap-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl px-4 py-3 transition-colors group"
           >
             <div className="flex items-center gap-2 min-w-0">

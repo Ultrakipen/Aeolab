@@ -3,7 +3,6 @@
 import UpgradeNudgeCard from "@/components/dashboard/UpgradeNudgeCard";
 import InactiveUserBanner from "@/components/dashboard/InactiveUserBanner";
 import { ContextTipBanner } from "@/components/dashboard/ContextTipBanner";
-import SeasonalKeywordBanner from "@/components/dashboard/SeasonalKeywordBanner";
 
 interface Props {
   bizId: string;
@@ -52,9 +51,6 @@ export default function DashboardGuidanceZone({
   return (
     <div className="space-y-4 border-t border-gray-100 pt-6">
       <p className="text-sm font-semibold text-gray-600 uppercase tracking-wide">안내 및 가이드</p>
-
-      {/* 시즌 키워드 배너 */}
-      {category && <SeasonalKeywordBanner category={category} />}
 
       {/* 맞춤 팁 배너 (백엔드 API, 닫기 가능) */}
       {category && <ContextTipBanner section="score" industry={category} />}

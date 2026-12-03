@@ -51,7 +51,7 @@ interface Props {
  */
 
 interface ZoneHeaderProps {
-  step: 1 | 2 | 3 | 4;
+  step?: number;
   icon: React.ReactNode;
   label: string;
   description: string;
@@ -67,9 +67,11 @@ function ZoneHeader({ step, icon, label, description, accent, badgeBg, badgeText
       <div className="flex flex-col gap-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <span className={`inline-flex items-center gap-1 ${badgeBg} ${badgeText} text-sm font-bold px-2.5 py-1 rounded-full`}>
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/70 text-current text-sm">
-              {step}
-            </span>
+            {step !== undefined && (
+              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/70 text-current text-sm">
+                {step}
+              </span>
+            )}
             {icon}
             <span>{label}</span>
           </span>
@@ -145,16 +147,6 @@ export default function DashboardActionZone({
         </div>
       )}
 
-      {/* ① 오늘 — 시급 */}
-      <ZoneHeader
-        step={1}
-        icon={<Target className="w-3.5 h-3.5" />}
-        label="오늘 할 일"
-        description="가장 시급한 1개 미션 — 지금 바로 실행"
-        accent="bg-rose-700"
-        badgeBg="bg-rose-100"
-        badgeText="text-rose-800"
-      />
       {hasLatestScan && accessToken && !isTrialUser ? (
         <DailyMissionCard
           bizId={bizId}
@@ -185,9 +177,8 @@ export default function DashboardActionZone({
         </div>
       )}
 
-      {/* ② 이번 주 — 단기 */}
+      {/* 이번 주 — 단기 */}
       <ZoneHeader
-        step={2}
         icon={<Calendar className="w-3.5 h-3.5" />}
         label="이번 주 액션"
         description="이번 주 네이버 AI 노출을 높이는 실행 항목"
@@ -209,11 +200,10 @@ export default function DashboardActionZone({
         </button>
       ) : (
         <>
-          {/* ③ 이번 달 — 장기 체크리스트 */}
+          {/* 이번 달 — 장기 체크리스트 */}
           {accessToken && (
             <>
               <ZoneHeader
-                step={3}
                 icon={<ListChecks className="w-3.5 h-3.5" />}
                 label="이달의 체크리스트"
                 description="한 달 동안 꾸준히 달성하는 5개 항목"
@@ -225,11 +215,10 @@ export default function DashboardActionZone({
             </>
           )}
 
-          {/* ④ 점수 변화 회고 — 행동 효과 확인 (Basic+, 장기 행동 목록 이후) */}
+          {/* 점수 변화 회고 — 행동 효과 확인 (Basic+, 장기 행동 목록 이후) */}
           {hasLatestScan && accessToken && plan && plan !== "free" && (
             <>
               <ZoneHeader
-                step={4}
                 icon={<TrendingUp className="w-3.5 h-3.5" />}
                 label="내 행동의 효과"
                 description="지난 행동 후 노출 변화 — 효과가 큰 행동 우선"

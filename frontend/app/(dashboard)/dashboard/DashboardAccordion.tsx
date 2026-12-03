@@ -60,10 +60,7 @@ export default function DashboardAccordion({ tab1Content, tab2Content, tab3Conte
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-      <div className="px-5 pt-5 pb-3">
-        <h2 className="text-lg font-bold text-gray-900">더 자세히 보기</h2>
-      </div>
-      <div className="px-4 pb-4 flex flex-col gap-2">
+      <div className="px-4 pt-4 pb-4 flex flex-col gap-2">
         {SECTIONS.map((section) => {
           const isOpen = openId === section.id
           const Icon = section.icon

@@ -1,5 +1,6 @@
 import PhotoConfirmButton from "./PhotoConfirmButton";
 import RecentPostConfirmButton from "./RecentPostConfirmButton";
+import SmartplaceAutoCheck from "./SmartplaceAutoCheck";
 import { Search, Megaphone, FileEdit, Camera, ArrowRight } from "lucide-react";
 
 interface NaverSeoBaseCardProps {
@@ -19,6 +20,8 @@ interface NaverSeoBaseCardProps {
   accessToken?: string;
   /** checklist_overrides.__recent_post_confirmed_at — 소식 탭 수동 확인 일시 */
   recentPostConfirmedAt?: string | null;
+  /** naver_place_url — SmartplaceAutoCheck 진입에 사용 */
+  naverPlaceUrl?: string | null;
 }
 
 interface CheckItemProps {
@@ -73,6 +76,7 @@ export default function NaverSeoBaseCard({
   bizId,
   accessToken,
   recentPostConfirmedAt,
+  naverPlaceUrl,
 }: NaverSeoBaseCardProps) {
   const isActiveOrLikely = eligibility === "active" || eligibility === "likely";
 
@@ -254,6 +258,14 @@ export default function NaverSeoBaseCard({
           </div>
         </div>
       </div>
+
+      {/* 소개글·소식 '확인 전'일 때 스마트플레이스 자동 점검 진입 — 사용자 클릭 1회 POST만 */}
+      {(hasIntro === null || hasRecentPost === null) && bizId && accessToken && naverPlaceUrl && (
+        <div className="mt-3 pt-3 border-t border-emerald-200">
+          <p className="text-sm font-semibold text-gray-700 mb-2">스마트플레이스 자동 점검으로 확인 전 항목을 확인할 수 있습니다</p>
+          <SmartplaceAutoCheck bizId={bizId} naverPlaceUrl={naverPlaceUrl} accessToken={accessToken} />
+        </div>
+      )}
 
       {/* CTA */}
       <div className="mt-3">

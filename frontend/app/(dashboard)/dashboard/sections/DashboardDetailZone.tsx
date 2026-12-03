@@ -487,6 +487,18 @@ export default function DashboardDetailZone({
                 </div>
                 <RankingBar items={rankingItems} />
               </div>
+            ) : plan === "free" ? (
+              <div className="text-center py-6">
+                <p className="text-sm text-gray-600 mb-3">
+                  경쟁사 비교는 Basic 이상 구독에서 사용할 수 있습니다
+                </p>
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors"
+                >
+                  요금제 보기 →
+                </Link>
+              </div>
             ) : (
               <div className="text-center py-6">
                 <p className="text-sm text-gray-600 mb-3">

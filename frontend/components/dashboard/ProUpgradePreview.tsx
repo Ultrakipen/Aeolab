@@ -146,8 +146,7 @@ export default function ProUpgradePreview({ businessName, category: _category, p
                 opacity="0.35"
               />
               <line x1="180" y1="0" x2="180" y2="80" stroke="#d1d5db" strokeWidth="1" strokeDasharray="3,3" />
-              <text x="5" y="76" fontSize="8" fill="#6b7280">30일 전</text>
-              <text x="155" y="76" fontSize="8" fill="#6b7280">오늘</text>
+              <text x="5" y="76" fontSize="8" fill="#9ca3af">(예시 형태)</text>
               <text x="200" y="10" fontSize="8" fill="#6366f1" opacity="0.7">+60일 (Pro)</text>
             </svg>
             <div className="absolute top-0 right-0 bottom-0 w-[35%] bg-gradient-to-l from-white/90 to-transparent rounded-r-xl flex flex-col items-center justify-center gap-1">
@@ -179,14 +178,8 @@ export default function ProUpgradePreview({ businessName, category: _category, p
               {sampleQueries.map((query, i) => (
                 <div key={i} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
                   <span className="text-sm text-gray-700">{query}</span>
-                  <span
-                    className={`text-sm font-semibold px-2 py-0.5 rounded-full ${
-                      i % 2 === 0
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-700"
-                    }`}
-                  >
-                    {i % 2 === 0 ? "언급됨" : "미언급"}
+                  <span className="text-sm font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
+                    Pro에서 확인
                   </span>
                 </div>
               ))}

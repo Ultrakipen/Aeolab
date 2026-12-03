@@ -73,6 +73,7 @@ interface Props {
   hasReservation?: boolean | null;
   photoCount?: number | null;
   naverPlaceId?: string | null;
+  naverPlaceUrl?: string | null;
   photoSufficient?: boolean;
   recentPostConfirmedAt?: string | null;
   isFranchise?: boolean;
@@ -155,6 +156,7 @@ export default function DashboardInsightZone({
   hasReservation,
   photoCount,
   naverPlaceId,
+  naverPlaceUrl,
   photoSufficient,
   recentPostConfirmedAt,
   latestAdOnly,
@@ -214,6 +216,7 @@ export default function DashboardInsightZone({
         blogChecked={blogChecked}
         eligibility={briefingMeta?.eligibility ?? "inactive"}
         naverPlaceId={naverPlaceId}
+        naverPlaceUrl={naverPlaceUrl}
         photoSufficient={photoSufficient}
         recentPostConfirmedAt={recentPostConfirmedAt}
         bizId={bizId}

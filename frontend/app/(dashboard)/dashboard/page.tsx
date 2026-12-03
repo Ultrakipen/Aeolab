@@ -583,6 +583,25 @@ export default async function DashboardPage({
             </div>
           )}
 
+          {/* 오늘 할 일 — Hero 직후 행동 유도 (모바일: 기본 접힘) */}
+          <CollapseSectionWrapper id="section-action" title="오늘 할 일" description="지금 바로 실행할 액션" iconColor="text-rose-700" defaultOpen={true} mobileDefaultOpen={false}>
+            <DashboardActionZone
+              bizId={bizBase.id}
+              accessToken={accessToken}
+              hasLatestScan={!!latestScan}
+              userCreatedAt={user.created_at ?? null}
+              todayTasks={todayTasks}
+              actionCopyText={actionCopyText}
+              topMissingKeyword={topMissingKeywords[0] ?? null}
+              unifiedScore={unifiedScore}
+              isSmartPlace={!!(business?.naver_place_id)}
+              plan={plan}
+              deprioritizeGlobal={true}
+              isTrialUser={isTrialUser}
+              hasGuide={!!latestGuide}
+            />
+          </CollapseSectionWrapper>
+
           {/* ① 네이버 채널별 개선 방법 — 소상공인 최우선 채널. Hero 바로 다음에 배치 */}
           <CollapseSectionWrapper id="section-naver" title="네이버 AI 서비스별 개선 방법" description="노출 높이는 구체적 방법 — 요약 상태는 위 진단 카드 참고" iconColor="text-green-700" defaultOpen={true} mobileDefaultOpen={false} highlight={true}>
             <>
@@ -644,6 +663,7 @@ export default async function DashboardPage({
                 hasReservation={hasReservationVal}
                 photoCount={photoCountTotal}
                 naverPlaceId={bizBase.naver_place_id ?? null}
+                naverPlaceUrl={bizBase.naver_place_url ?? null}
                 photoSufficient={photoSufficient}
                 recentPostConfirmedAt={smartPlaceStatus.recentPostConfirmedAt}
                 isFranchise={isFranchise}
@@ -660,7 +680,7 @@ export default async function DashboardPage({
           </CollapseSectionWrapper>
 
           {/* ② 콘텐츠 생성 도구 — 네이버 소개글·톡톡 메뉴 (네이버 도구 → 네이버 섹션 바로 다음 배치) */}
-          <CollapseSectionWrapper id="section-content" title="콘텐츠 생성 도구" description="네이버 소개글 · 톡톡 채팅방 메뉴 초안 — 펼쳐서 생성·복사" iconColor="text-purple-600" defaultOpen={false} badgeText={latestScan && !naverIntroReady ? "소개글 초안 미생성" : undefined} badgeColor="amber">
+          <CollapseSectionWrapper id="section-content" title="콘텐츠 생성 도구" description="네이버 소개글 · 톡톡 채팅방 메뉴 초안 — 펼쳐서 생성·복사" iconColor="text-purple-600" defaultOpen={false} badgeText={latestScan && !naverIntroReady ? "AI 소개글 초안 미생성" : undefined} badgeColor="amber">
             <DashboardContentZone
               bizId={bizBase.id}
               plan={plan}
@@ -670,25 +690,6 @@ export default async function DashboardPage({
               naverIntroGeneratedAt={business?.naver_intro_generated_at}
               talktalkFaqDraft={business?.talktalk_faq_draft as { items: Array<{ question: string; answer: string; category: string }>; chat_menus: string[] } | null | undefined}
               talktalkFaqGeneratedAt={business?.talktalk_faq_generated_at}
-            />
-          </CollapseSectionWrapper>
-
-          {/* ③ 오늘 할 일 — 네이버 현황·도구 파악 후 행동 지시 (모바일: 기본 접힘 → 스크롤 단축) */}
-          <CollapseSectionWrapper id="section-action" title="오늘 할 일" description="지금 바로 실행할 액션" iconColor="text-rose-700" defaultOpen={true} mobileDefaultOpen={false}>
-            <DashboardActionZone
-              bizId={bizBase.id}
-              accessToken={accessToken}
-              hasLatestScan={!!latestScan}
-              userCreatedAt={user.created_at ?? null}
-              todayTasks={todayTasks}
-              actionCopyText={actionCopyText}
-              topMissingKeyword={topMissingKeywords[0] ?? null}
-              unifiedScore={unifiedScore}
-              isSmartPlace={!!(business?.naver_place_id)}
-              plan={plan}
-              deprioritizeGlobal={true}
-              isTrialUser={isTrialUser}
-              hasGuide={!!latestGuide}
             />
           </CollapseSectionWrapper>
 
@@ -793,7 +794,7 @@ export default async function DashboardPage({
           </CollapseSectionWrapper>
 
           {/* ⑧ AI 채널 안내 · 심화 가이드 — 접힘, 최하단 */}
-          <CollapseSectionWrapper id="section-guidance" title="AI 노출 안내 · 심화 가이드" description="AI 노출 조건 · 단계 가이드 · 경쟁사 분석" iconColor="text-gray-600">
+          <CollapseSectionWrapper id="section-guidance" title="AI 노출 안내 · 심화 가이드" description="AI 노출 조건 · 단계 가이드 · 경쟁사 추정 안내" iconColor="text-gray-600">
             <>
               <NaverAiPathwayCard
                 briefingEligibility={briefingEligibility}
