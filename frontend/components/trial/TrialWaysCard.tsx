@@ -199,7 +199,9 @@ export function ChannelWaysCard({
   // 모바일에서는 "영향 주는 것·걸리는 시간" 줄을 한 번에 접어 두고 눌러서 본다(PC는 항상 보임)
   const [showMeta, setShowMeta] = useState(false);
   const considered = ways.filter((w) => w.state !== "na");
-  const measuredCount = considered.filter((w) => w.state === "measured").length;
+  const measuredWays = considered.filter((w) => w.state === "measured");
+  const laterWays = considered.filter((w) => w.state !== "measured");
+  const measuredCount = measuredWays.length;
 
   return (
     <section
@@ -227,8 +229,9 @@ export function ChannelWaysCard({
         ))}
       </div>
 
-      <ul className={`mt-4 md:grid md:gap-3 ${considered.length === 4 ? "md:grid-cols-4" : "md:grid-cols-5"}`}>
-        {considered.map((w) => (
+      {/* 직접 재 본 길은 카드로, 아직 재지 않은 길은 한 줄씩 — "재 보지 않았어요" 카드가 여러 장 늘어서 정보가 없는 화면처럼 보이던 것을 줄인다(2026-12-06) */}
+      <ul className={`${measuredWays.length > 0 ? "" : "hidden"} mt-4 md:grid md:gap-3 ${measuredWays.length >= 2 ? "md:grid-cols-2" : "md:grid-cols-1"}`}>
+        {measuredWays.map((w) => (
           <li
             key={w.key}
             className="py-3 border-t border-slate-200 first:border-t-0 first:pt-0 md:border md:border-slate-200 md:rounded-xl md:p-3 md:first:pt-3 md:flex md:flex-col"
@@ -252,11 +255,24 @@ export function ChannelWaysCard({
           </li>
         ))}
       </ul>
+      {laterWays.length > 0 && (
+        <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 px-3 py-3">
+          <p className="text-sm font-bold text-slate-800">아직 재지 않은 길 · 가입하면 확인</p>
+          <ul className="mt-1.5 space-y-1.5">
+            {laterWays.map((w) => (
+              <li key={w.key} className="text-sm text-slate-700 leading-snug break-keep">
+                <span className="font-bold text-slate-900">{w.name}</span>
+                <span className="text-slate-600"> — {w.now}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setShowMeta((v) => !v)}
         aria-expanded={showMeta}
-        className="md:hidden mt-3 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-blue-700"
+        className={`${measuredWays.length > 0 ? "" : "hidden"} md:hidden mt-3 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-blue-700`}
       >
         {showMeta ? "영향 주는 것·걸리는 시간 접기" : "길마다 영향 주는 것·걸리는 시간 보기"}
       </button>
@@ -300,7 +316,21 @@ export function CompareVerdictCard({
         ? `블로그 글은 주변 ${total}곳 중 가장 많아요.`
         : blogGood
           ? `블로그 글은 주변 ${total}곳 중 ${k}번째로 많아요.`
-          : `이름이 확인된 블로그 글 수는 주변 ${total}곳 중 ${k}번째로 집계됐어요(블로그 검색 상위 100건의 제목·요약 기준이라 실제 글 수와 다를 수 있어요).`;
+          : (() => {
+              // 순위("N곳 중 N번째")는 유명 가게를 꼴찌처럼 보이게 한다 — 이 수치는 블로그 검색 상위 100건의 제목·요약 기준이라 유명할수록 적게 잡힌다.
+              // 그래서 순위 대신 실제 건수 범위와 한계를 함께 말한다(2026-12-06, 어니언 성수 실제 응답에서 '6곳 중 6번째'로 나온 것을 확인).
+              const counts = competitors.map((c) => c.count);
+              const lo = Math.min(...counts);
+              const hi = Math.max(...counts);
+              const anyCapped = competitors.some((c) => c.capped);
+              // 일부 값은 100건 표본의 상한에 걸려 '이상'이다 — 범위 전체에 붙이면 "39~93건 이상"처럼 어색하므로 큰 쪽에만 붙인다
+              const range = lo === hi
+                ? `${hi.toLocaleString()}건${anyCapped ? " 이상" : ""}`
+                : anyCapped
+                  ? `${lo.toLocaleString()}건에서 ${hi.toLocaleString()}건 이상까지`
+                  : `${lo.toLocaleString()}~${hi.toLocaleString()}건`;
+              return `이름이 확인된 블로그 글은 내 가게 ${myBlog.toLocaleString()}건, 주변 가게는 ${range} 집계됐어요. 블로그 검색 상위 100건의 제목·요약 기준이라, 유명한 가게일수록 실제 글 수보다 적게 잡힐 수 있어요.`;
+            })();
   }
   let rankPart = "";
   if (hasRank) {

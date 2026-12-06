@@ -37,6 +37,7 @@ import {
   type PassedItem,
   type AiPlace,
 } from "@/components/trial/TrialResultExtras";
+import TrialHelpfulCard from "@/components/trial/TrialHelpfulCard";
 import { ChannelWaysCard, CompareVerdictCard, DiagnosisFixCard, MobileCollapse, AreaCompareCard, GoogleMapCard } from "@/components/trial/TrialWaysCard";
 import type { TrialChatgptGroup, TrialGooglePlaces } from "@/types";
 import ResultSummaryHero from "@/components/common/ResultSummaryHero";
@@ -1166,6 +1167,17 @@ export default function TrialResultStep(props: TrialResultProps) {
           } : undefined}
         />
 
+        {/* ── 주변 가게와 비교 — 블로그 글 수·네이버 지역 검색 위치(둘 다 직접 잰 값일 때만 문장) ── */}
+        {!isNonLocationTrial && (
+          <CompareVerdictCard
+            myRank={naver?.my_rank ?? null}
+            competitorCount={naverCompetitorCount}
+            myBlog={blogCount}
+            myBlogCapped={!!(naver as { blog_mentions_capped?: boolean } | null)?.blog_mentions_capped}
+            competitors={competitorBlogCounts}
+          />
+        )}
+
         {/* ── 손님이 가게를 찾는 5개 길 — 어디를 직접 재 봤고 어디가 남았는지 (2026-10-10) ── */}
         <ChannelWaysCard
           isNonLocation={isNonLocationTrial}
@@ -1243,13 +1255,7 @@ export default function TrialResultStep(props: TrialResultProps) {
           {/* ── 주변 가게와 나란히 — 한 줄 결론 + 블로그 막대 + ChatGPT가 추천한 가게 (탭 안에 묻혀 있던 것을 첫 화면으로) ── */}
           {!isNonLocationTrial && (
             <>
-              <CompareVerdictCard
-                myRank={naver?.my_rank ?? null}
-                competitorCount={naverCompetitorCount}
-                myBlog={blogCount}
-                myBlogCapped={!!(naver as { blog_mentions_capped?: boolean } | null)?.blog_mentions_capped}
-                competitors={competitorBlogCounts}
-              />
+              {/* 주변 가게와 비교한 한 줄 결론은 첫 화면(한 줄 진단 바로 아래)으로 올렸다 — 직접 잰 값 중 방문자가 늘 얻는 정보(2026-12-06) */}
               <MobileCollapse
                 title="주변 가게와 블로그 글 수 비교"
                 hint="주변 가게 이름과 글 수를 막대로 보기"
@@ -1367,6 +1373,13 @@ export default function TrialResultStep(props: TrialResultProps) {
             googleQuery={directGoogleQuery}
             onAction={(channel, action) =>
               trackEvent("trial_direct_check", { channel, action, trial_id: (result as { trial_id?: string }).trial_id })
+            }
+          />
+
+          {/* 도움 여부 한 번 묻기(정해진 3가지 선택, 자유 입력 없음) — 방문자 반응이 유일한 근거라 결과 끝에 둔다(2026-12-06) */}
+          <TrialHelpfulCard
+            onAnswer={(answer) =>
+              trackEvent("trial_helpful", { answer, trial_id: (result as { trial_id?: string }).trial_id })
             }
           />
 

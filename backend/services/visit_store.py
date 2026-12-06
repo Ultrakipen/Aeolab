@@ -109,6 +109,10 @@ ACTIONS: dict[str, tuple[str, str | None]] = {
     "trial_signup_cta_click": ("체험 결과에서 가입 버튼 클릭", "location"),
     "trial_tab_view": ("체험 결과 탭 보기", "tab"),
     "trial_board_open": ("체험 결과 상세 열기", "board"),
+    # 12-06: 결과 화면의 버튼 선택(정해진 항목) — 입력한 답(소개글·소식·리뷰 수)은 받지 않는다
+    "trial_priority_more_click": ("체험 결과 '먼저 고칠 것' 더 보기", None),
+    "trial_direct_check": ("체험 결과 '직접 확인' 버튼", "channel"),
+    "trial_helpful": ("체험 결과 도움 여부 선택", "answer"),
     "claim_gate_shown": ("결과 받기 입력창 노출", None),
     "claim_submitted": ("결과 받기 이메일 제출", None),
     "claim_success": ("결과 받기 접수", None),
