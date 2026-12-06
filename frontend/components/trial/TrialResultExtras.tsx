@@ -42,6 +42,7 @@ export function TrialVerdictCard({
   // 핵심 메시지가 흐려진다는 지적(2026-09-29)에 따른 개선. 근거 문장(사업장명·검색어 인용 등)은
   // 신뢰를 뒷받침하는 자료라 삭제하지 않고, 원할 때만 펼쳐 보게 한다.
   const [open, setOpen] = useState(false);
+  const [scopeOpen, setScopeOpen] = useState(false);
   const toneCls: Record<VerdictBullet["tone"], string> = {
     warn: "bg-amber-50 border-amber-200",
     ok: "bg-green-50 border-green-200",
@@ -113,10 +114,19 @@ export function TrialVerdictCard({
           </button>
         </>
       )}
-      <p className="mt-3 text-sm text-slate-600 leading-snug break-keep">{TRIAL_SCOPE_NOTE}</p>
-      <p className="mt-1 text-sm text-slate-600 leading-snug">
-        측정 시점·기기·로그인 상태에 따라 결과가 달라질 수 있습니다.
+      {/* 첫 화면 분량 줄이기(2026-12-07): 한계 문구는 한 줄로 두고 '무엇을 쟀는지' 설명은 펼침으로 — 문구는 그대로 남는다 */}
+      <p className="mt-3 text-sm text-slate-600 leading-snug break-keep">
+        측정 시점·기기·로그인 상태에 따라 결과가 달라질 수 있습니다.{" "}
+        <button
+          type="button"
+          onClick={() => setScopeOpen((v) => !v)}
+          aria-expanded={scopeOpen}
+          className="min-h-[40px] px-1 font-bold text-blue-700 hover:text-blue-800"
+        >
+          {scopeOpen ? "측정 기준 접기" : "무엇을 쟀나요?"}
+        </button>
       </p>
+      {scopeOpen && <p className="text-sm text-slate-600 leading-snug break-keep">{TRIAL_SCOPE_NOTE}</p>}
     </div>
   );
 }
