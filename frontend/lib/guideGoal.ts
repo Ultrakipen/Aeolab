@@ -18,3 +18,22 @@ export function freshGuideGoal(
   const ageDays = (now - t) / 86_400_000;
   return ageDays > GUIDE_GOAL_MAX_AGE_DAYS ? null : goal;
 }
+
+/**
+ * 오늘 할 일 1·2번은 가이드(생성 시점의 측정 결과) 문장이라 날짜가 없다. 가이드가 오래되면 그 사이 바뀐 점이 반영되지 않았을 수 있다고 알린다.
+ * 14일(제안값 — 목표 문장 30일보다 짧게: 우선순위는 측정이 바뀌면 달라질 수 있어서)부터 안내하고, 생성 시각을 모르면 아무것도 말하지 않는다.
+ */
+export const GUIDE_NOTE_AFTER_DAYS = 14;
+
+export function guideAgeNote(
+  generatedAt: string | null | undefined,
+  now: number = Date.now(),
+): string | null {
+  if (!generatedAt) return null;
+  const t = Date.parse(generatedAt);
+  if (Number.isNaN(t)) return null;
+  const days = Math.floor((now - t) / 86_400_000);
+  if (days < GUIDE_NOTE_AFTER_DAYS) return null;
+  const d = new Date(t);
+  return `할 일 중 일부는 ${d.getMonth() + 1}월 ${d.getDate()}일(${days}일 전)에 만든 개선 가이드 기준이에요. 그 사이 바뀐 점은 반영되지 않았을 수 있어요.`;
+}

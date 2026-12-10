@@ -72,9 +72,10 @@ TASKS = [
 ]
 
 
-def _mission(name, tasks):
+def _mission(name, tasks, guide_note=None):
     return {"kind": "mission", "name": name, "props": {
         "bizId": "b1", "token": "t", "todayTasks": tasks, "actionCopyText": None, "topMissingKeyword": None,
+        "guideNote": guide_note,
     }}
 
 
@@ -84,6 +85,7 @@ def rendered():
         _hero("fresh", 1), _hero("old", 72), _hero("edge13", 13), _hero("edge14", 14),
         _hero("old_inactive", 72, "inactive"),
         _mission("tasks", TASKS), _mission("no_tasks", []),
+        _mission("note", TASKS, "할 일 중 일부는 11월 20일(21일 전)에 만든 개선 가이드 기준이에요. 그 사이 바뀐 점은 반영되지 않았을 수 있어요."),
     ]
     p = subprocess.run(["node", "-e", NODE_SCRIPT, FE], input=json.dumps(cases), capture_output=True, text=True, encoding="utf-8", timeout=180, cwd=FE)
     assert p.returncode == 0, p.stderr[-800:]
@@ -216,3 +218,46 @@ def test_period_guidance_is_kept_and_stated_as_not_a_promise():
     assert "Gemini는 2~4주, ChatGPT는 수개월~1년 정도 걸릴 수 있어요. 기간은 약속할 수 없습니다." in card
     block = card[card.index("const reasonBlock"):card.index("if (!hasReasonSection")]
     assert "msg.period" in block and "msg.action" not in block   # 기간만 덧붙이고 행동 문장은 다시 넣지 않는다
+
+
+# ── 오래된 가이드 안내 (2026-12-11) ──────────────────────────────────────────────────────────────
+NOTE_NODE = r"""
+const fs = require('fs'), path = require('path');
+const fe = process.argv[1];
+const ts = require(path.join(fe, 'node_modules', 'typescript'));
+const src = fs.readFileSync(path.join(fe, 'lib', 'guideGoal.ts'), 'utf8');
+const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+const m = { exports: {} }; new Function('module', 'exports', js)(m, m.exports);
+const { guideAgeNote } = m.exports;
+const now = Date.parse('2026-12-10T12:00:00Z');
+const day = (n) => new Date(now - n * 86400000).toISOString();
+process.stdout.write(JSON.stringify({
+  d3: guideAgeNote(day(3), now), d13: guideAgeNote(day(13), now), d14: guideAgeNote(day(14), now),
+  d42: guideAgeNote(day(42), now), none: guideAgeNote(null, now), bad: guideAgeNote('x', now),
+}));
+"""
+
+
+def test_guide_age_note_starts_at_14_days_and_is_silent_when_unknown():
+    p = subprocess.run(["node", "-e", NOTE_NODE, FE], capture_output=True, text=True, encoding="utf-8", timeout=60, cwd=FE)
+    assert p.returncode == 0, p.stderr[-600:]
+    r = json.loads(p.stdout)
+    assert r["d3"] is None and r["d13"] is None          # 최근 가이드에는 아무 말도 하지 않는다
+    assert r["d14"] and "14일 전" in r["d14"]
+    assert r["d42"] and "42일 전" in r["d42"] and "반영되지 않았을 수 있어요" in r["d42"]
+    assert r["none"] is None and r["bad"] is None        # 생성 시각을 모르면 근거 없이 말하지 않는다
+
+
+def test_guide_note_is_drawn_after_task_list_and_only_when_given(rendered):
+    t = rendered["note"]["text"]
+    assert "11월 20일(21일 전)에 만든 개선 가이드 기준이에요" in t
+    assert t.index("오늘 먼저") < t.index("개선 가이드 기준이에요")   # 목록 아래
+    assert "개선 가이드 기준이에요" not in rendered["tasks"]["text"]    # 안내가 없으면 그리지 않는다
+    assert "개선 가이드 기준이에요" not in rendered["no_tasks"]["text"]
+
+
+def test_guide_note_is_wired_from_page_to_card():
+    page = open(os.path.join(FE, "app", "(dashboard)", "dashboard", "page.tsx"), encoding="utf-8").read()
+    zone = open(os.path.join(FE, "app", "(dashboard)", "dashboard", "sections", "DashboardActionZone.tsx"), encoding="utf-8").read()
+    assert "guideAgeNote(guideData?.generated_at)" in page and "guideNote={guideNote}" in page
+    assert "guideNote={guideNote}" in zone

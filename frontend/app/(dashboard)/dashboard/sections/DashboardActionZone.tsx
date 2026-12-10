@@ -27,6 +27,8 @@ interface Props {
   userCreatedAt: string | null;
   dimensions?: Dimension[];
   todayTasks: { no: number; title: string; desc: string; time: string; link: string }[];
+  /** 가이드가 오래됐을 때 할 일 아래에 붙이는 안내(없으면 null) */
+  guideNote?: string | null;
   actionCopyText: string | null;
   topMissingKeyword: string | null;
   unifiedScore?: number | null;
@@ -89,6 +91,7 @@ export default function DashboardActionZone({
   userCreatedAt,
   dimensions,
   todayTasks,
+  guideNote = null,
   actionCopyText,
   topMissingKeyword,
   unifiedScore,
@@ -153,6 +156,7 @@ export default function DashboardActionZone({
           token={accessToken}
           initialDimensions={dimensions}
           todayTasks={todayTasks}
+          guideNote={guideNote}
           actionCopyText={actionCopyText}
           topMissingKeyword={topMissingKeyword}
           deprioritizeGlobal={deprioritizeGlobal}

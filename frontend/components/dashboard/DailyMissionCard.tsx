@@ -103,6 +103,8 @@ interface Props {
   token: string
   initialDimensions?: Dimension[]
   todayTasks: TodayTask[]
+  /** 가이드가 오래됐을 때 할 일 아래에 붙이는 안내(없으면 null) */
+  guideNote?: string | null
   actionCopyText: string | null
   topMissingKeyword: string | null
   /** INACTIVE 업종 — 글로벌 채널 차원을 오늘 미션에서 후순위로 */
@@ -116,6 +118,7 @@ export default function DailyMissionCard({
   token,
   initialDimensions,
   todayTasks,
+  guideNote = null,
   actionCopyText,
   topMissingKeyword,
   deprioritizeGlobal = false,
@@ -350,6 +353,12 @@ export default function DailyMissionCard({
                   </Link>
                 ))}
               </div>
+              {guideNote && (
+                <p className="text-sm text-gray-600 mb-4">
+                  {guideNote}{' '}
+                  <Link href="/guide" className="font-semibold text-blue-700 underline underline-offset-2">가이드 보기</Link>
+                </p>
+              )}
               {reasonBlock}
             </>
           )}

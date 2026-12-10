@@ -14,7 +14,7 @@ import FirstScanBanner from "@/components/onboarding/FirstScanBanner";
 import { MaintenanceBanner } from "@/components/dashboard/MaintenanceBanner";
 import DashboardScoreZone from "./sections/DashboardScoreZone";
 import DashboardActionZone from "./sections/DashboardActionZone";
-import { freshGuideGoal } from "@/lib/guideGoal";
+import { freshGuideGoal, guideAgeNote } from "@/lib/guideGoal";
 import DashboardInsightZone from "./sections/DashboardInsightZone";
 import StrengthSignalsCard from "@/components/dashboard/StrengthSignalsCard";
 
@@ -242,6 +242,8 @@ export default async function DashboardPage({
   if (todayActionText) todayTasks.push({ no: 1, title: "오늘 바로", desc: todayActionText, time: "5분", link: "/guide" });
   if (actionCardWeek) todayTasks.push({ no: 2, title: "이번 주", desc: actionCardWeek, time: "15분", link: "/guide" });
   if (actionCardMonth) todayTasks.push({ no: 3, title: "이번 달 목표", desc: actionCardMonth, time: "꾸준히", link: "/guide" });
+  // 가이드가 14일 넘게 오래되면 오늘 할 일 아래에 생성일 안내를 붙인다(lib/guideGoal.ts, 2026-12-11).
+  const guideNote = guideAgeNote(guideData?.generated_at);
   const actionCopyText = (() => {
     if (todayActionText) return todayActionText;
     if (briefingPathLabel) return `오늘 스마트플레이스에서 '${briefingPathLabel}'을 실행하세요`;
@@ -593,6 +595,7 @@ export default async function DashboardPage({
               hasLatestScan={!!latestScan}
               userCreatedAt={user.created_at ?? null}
               todayTasks={todayTasks}
+              guideNote={guideNote}
               actionCopyText={actionCopyText}
               topMissingKeyword={topMissingKeywords[0] ?? null}
               unifiedScore={unifiedScore}
