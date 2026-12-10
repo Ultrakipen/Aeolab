@@ -269,7 +269,7 @@ export default function DailyMissionCard({
         <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold text-amber-900 mb-0.5">참고 · 개선 여지가 큰 영역</p>
-          <p className="text-base font-semibold text-amber-800 mb-2">{msg.reason}</p>
+          <p className="text-base font-semibold text-amber-800 mb-2 break-keep">{msg.reason}</p>
           {'period' in msg && msg.period && (
             <p className="text-sm text-amber-700 mb-2">{msg.period}</p>
           )}

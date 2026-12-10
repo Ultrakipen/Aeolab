@@ -555,7 +555,7 @@ export default function NaverStatusSection({
                   <BookOpen className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm text-amber-700 leading-snug break-keep">
-                      이 경쟁 가게보다 {(compBlogCount - blogCount).toLocaleString()}건 적습니다
+                      집계된 글 수는 이 경쟁 가게보다 {(compBlogCount - blogCount).toLocaleString()}건 적어요 (블로그 검색 상위 100건의 제목·요약 기준이라, 유명한 가게일수록 실제보다 적게 잡힐 수 있어요)
                     </p>
                     <p className="text-sm text-amber-700 leading-snug break-keep mt-0.5">
                       → 방문 손님께 블로그 후기 요청 + 이벤트 진행으로 포스팅을 늘리면 AI 노출 가능성이 높아집니다

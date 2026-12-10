@@ -58,7 +58,7 @@ def _briefing_strategy_header(eligibility: str, is_franchise: bool) -> str:
         )
     return (
         "ℹ️ 이 업종은 '플레이스형' 네이버 AI 브리핑 비대상이지만, "
-        "블로그·콘텐츠 강화는 '정보형 네이버 AI 브리핑'과 ChatGPT·Gemini·Google AI 노출에 동일하게 효과적입니다."
+        "블로그·콘텐츠 강화는 '정보형 네이버 AI 브리핑'과 ChatGPT·Gemini·Google AI 노출에 동일하게 도움이 될 수 있습니다."
     )
 
 
@@ -135,7 +135,7 @@ def _faq_missing_msg(eligibility: str) -> str:
 
 def _intro_missing_msg(eligibility: str) -> str:
     if eligibility == "inactive":
-        return "소개글 핵심 정보 정리는 AI탭 노출에 효과적입니다. ChatGPT·Gemini 노출은 구글 비즈니스 프로필 등록이 더 직접적입니다"
+        return "소개글 핵심 정보 정리는 AI탭 노출에 도움이 될 수 있습니다. ChatGPT·Gemini 노출은 구글 비즈니스 프로필 등록이 더 직접적입니다"
     return "소개글(인트로) 없음 — 키워드 3~5개 포함한 2~3문장 소개글 필요"
 
 

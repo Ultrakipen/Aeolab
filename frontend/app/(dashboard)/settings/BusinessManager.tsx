@@ -1187,7 +1187,7 @@ export function BusinessManager({ businesses, userId, autoEdit, autoEditId, auto
               <div className="space-y-2">
                 {([
                   { key: "has_recent_post", label: "최근 소식 등록됨 (1개월 내)", points: "고영향", desc: "없으면 AI 노출 점수가 크게 낮아집니다" },
-                  { key: "has_intro", label: "소개글 작성됨", points: "중요", desc: "소개글에 자주 묻는 질문을 추가하면 AI 노출에 더 효과적입니다" },
+                  { key: "has_intro", label: "소개글 작성됨", points: "중요", desc: "소개글에 자주 묻는 질문을 추가하면 AI 노출에 더 도움이 될 수 있습니다" },
                 ] as { key: "has_recent_post" | "has_intro"; label: string; points: string; desc: string }[]).map(({ key, label, points, desc }) => (
                   <label key={key} className="flex items-start gap-3 cursor-pointer group bg-white border border-green-200 rounded-lg px-3 py-3">
                     <input

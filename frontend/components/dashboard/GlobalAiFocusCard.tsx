@@ -174,7 +174,7 @@ export default function GlobalAiFocusCard({ globalWeight, categoryLabel, categor
             측정 시점·기기·로그인 상태에 따라 결과가 달라질 수 있습니다.
             업종 비중은 AEOlab 시장 조사 데이터 기반이며 사업장별 차이가 있을 수 있습니다.
             {category === "legal" || category === "accounting"
-              ? " 전문직(법무·세무) 업종 특성상 권위 있는 언급·전문지 게재가 노출 향상에 효과적입니다."
+              ? " 전문직(법무·세무) 업종 특성상 권위 있는 언급·전문지 게재가 노출 향상에 도움이 될 수 있습니다."
               : category === "shopping"
               ? " 온라인 쇼핑 업종은 상품 페이지 AI 인식 정보·리뷰 마크업이 핵심입니다."
               : ""}

@@ -859,7 +859,7 @@ export default function HowItWorksPage() {
           <div className="space-y-3">
             <div className="bg-blue-50 border border-blue-200 rounded p-3 text-sm text-gray-700 leading-relaxed break-keep">
               <strong>&lsquo;가게 요약형&rsquo; AI 브리핑 비대상 업종(병원·법무·교육·쇼핑몰 등) 안내:</strong>{" "}
-              &lsquo;가게 요약형&rsquo; 네이버 AI 브리핑은 지원되지 않지만, 블로그·콘텐츠로 &lsquo;글 모음형 AI 브리핑&rsquo; 노출 가능합니다. 네이버 플레이스 탭 검색 상위 노출은 업종과 무관하게 개선됩니다.
+              &lsquo;가게 요약형&rsquo; 네이버 AI 브리핑은 지원되지 않지만, 블로그·콘텐츠로 &lsquo;글 모음형 AI 브리핑&rsquo; 노출 가능합니다. 네이버 플레이스 탭 검색 상위 노출은 업종과 무관하게 개선될 수 있습니다.
               ChatGPT·Gemini·Google은 네이버 밖 정보를 따로 갖춰야 하고, 반영 기간도 AI별로 다릅니다. 구독 전{" "}
               <Link href="/trial" className="text-blue-600 hover:underline font-medium">무료 진단</Link>으로 자신의 업종과 개선 가능 영역을 확인하세요.
             </div>

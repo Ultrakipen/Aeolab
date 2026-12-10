@@ -1373,7 +1373,7 @@ function ContentCalendarSection({ category }: { category?: string }) {
       {/* 안내 */}
       <div className="border-t border-gray-100 pt-3">
         <p className="text-sm text-gray-600">
-          소식은 주 1회 업로드가 최신성 점수에 가장 효과적입니다.<br />
+          소식은 주 1회 업로드가 최신성 항목에 가장 도움이 될 수 있습니다.<br />
           <span className="text-teal-600">소식으로 올리기 → 스마트플레이스 관리 화면으로 이동합니다.</span>
         </p>
       </div>
@@ -4977,7 +4977,7 @@ export function GuideClient({
                   </p>
                   <p className="text-sm md:text-base text-gray-700 leading-relaxed">
                     네이버 공식: 프랜차이즈 업종은 '플레이스형' AI 브리핑 제공 대상에서 제외됩니다. 단, 블로그·콘텐츠로 '정보형 AI 브리핑' 노출도 가능합니다.
-                    아래 가이드는 <strong>정보형 AI 브리핑·AI탭·일반 검색 노출</strong>에 효과적입니다. ChatGPT·Gemini는 구글 비즈니스 프로필이 더 직접적입니다.
+                    아래 가이드는 <strong>정보형 AI 브리핑·AI탭·일반 검색 노출</strong>에 도움이 될 수 있습니다. ChatGPT·Gemini는 구글 비즈니스 프로필이 더 직접적입니다.
                   </p>
                 </>
               ) : isBriefingLikely ? (
@@ -4987,7 +4987,7 @@ export function GuideClient({
                   </p>
                   <p className="text-sm md:text-base text-gray-700 leading-relaxed">
                     미리 아래 가이드를 완료해두면 확대 즉시 노출됩니다.
-                    블로그·콘텐츠가 출처로 채택되면 지금도 <strong>'정보형 AI 브리핑'</strong>에 노출될 수 있으며, 네이버 AI탭·일반 검색 노출에도 효과적입니다. ChatGPT·Gemini는 구글 비즈니스 프로필이 더 직접적입니다.
+                    블로그·콘텐츠가 출처로 채택되면 지금도 <strong>'정보형 AI 브리핑'</strong>에 노출될 수 있으며, 네이버 AI탭·일반 검색 노출에도 도움이 될 수 있습니다. ChatGPT·Gemini는 구글 비즈니스 프로필이 더 직접적입니다.
                   </p>
                 </>
               ) : (
@@ -4998,7 +4998,7 @@ export function GuideClient({
                   <p className="text-sm md:text-base text-gray-700 leading-relaxed">
                     네이버 AI 브리핑 중 가게 요약형인 '플레이스형'은 음식점·카페·숙박 등이 중심이지만,
                     블로그·콘텐츠가 출처로 채택되면 업종 제한 없이 <strong>'정보형 AI 브리핑'</strong>에 노출될 수 있습니다.
-                    아래 개선 항목은 정보형 AI 브리핑·<strong>네이버 AI탭·카카오맵·일반 검색 노출</strong>에 효과적입니다. ChatGPT·Gemini는 구글 비즈니스 프로필이 더 직접적입니다.
+                    아래 개선 항목은 정보형 AI 브리핑·<strong>네이버 AI탭·카카오맵·일반 검색 노출</strong>에 도움이 될 수 있습니다. ChatGPT·Gemini는 구글 비즈니스 프로필이 더 직접적입니다.
                   </p>
                 </>
               )}

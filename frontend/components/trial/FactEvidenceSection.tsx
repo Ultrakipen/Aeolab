@@ -132,7 +132,7 @@ export default function FactEvidenceSection({
               <p className="text-sm text-gray-600 leading-relaxed">
                 {isActive
                   ? "소개글에 Q&A를 포함하면 AI 브리핑 소개 후보 가능성이 높아집니다. 반영까지 2~4주 정도 소요될 수 있습니다(추정)."
-                  : "소개글에 키워드를 포함하면 네이버 AI탭 노출에 효과적입니다. ChatGPT·Gemini는 구글 비즈니스 프로필 등록이 더 직접적입니다."}
+                  : "소개글에 키워드를 포함하면 네이버 AI탭 노출에 도움이 될 수 있습니다. ChatGPT·Gemini는 구글 비즈니스 프로필 등록이 더 직접적입니다."}
               </p>
             ) : null}
             <p className="text-sm text-gray-600 italic mt-2">

@@ -86,7 +86,7 @@ def find_violations(root: pathlib.Path):
 # 프로젝트 지침이 허용한 완화형("가능성이 높아집니다", "…에 도움이 될 수 있습니다")은 통과시킨다.
 CERTAIN_EFFECT = re.compile(
     r"(노출|순위|우선순위|랭킹|매칭률?|인용|최신성|신선도|클릭|빈도)[^\n.]{0,12}"
-    r"(올라갑니다|오릅니다|높아집니다|늘어납니다|향상됩니다|좋아집니다|상승합니다|좋아져요|올라가요|늘어나요)"
+    r"(올라갑니다|오릅니다|높아집니다|늘어납니다|향상됩니다|좋아집니다|상승합니다|좋아져요|올라가요|늘어나요|효과적입니다|개선됩니다)"
 )
 HEDGE_WORDS = ("가능성", "확률", "기회", "정확도", "비중", "신뢰도")
 
@@ -226,3 +226,22 @@ def test_landing_mounts_both_depth_and_section_trackers():
     assert "<ScrollDepthTracker />" in text and "<SectionViewTracker />" in text
     analytics = (FRONTEND / "lib/analytics.ts").read_text(encoding="utf-8", errors="ignore")
     assert "landing_section_view" in analytics
+
+
+
+# 백엔드가 만들어 사용자에게 보이는 문장(가이드·PDF·이메일·행동 카드)도 같은 규칙 — 12-11 점검에서 프론트만 막고 있다는 누락을 발견.
+# 프롬프트 안내문(industry_prompt_rules.cross_ai_note 등 LLM에게 주는 말)은 사용자 화면이 아니므로 대상에서 뺀다.
+BACKEND_USER_FACING = ("action_tools.py", "guide_generator.py", "email_sender.py", "pdf_generator.py")
+
+
+def test_backend_user_facing_text_has_no_certain_effect_claims():
+    services = pathlib.Path(__file__).resolve().parent.parent / "services"
+    bad = []
+    for name in BACKEND_USER_FACING:
+        p = services / name
+        for i, ln in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            for m in CERTAIN_EFFECT.finditer(ln):
+                if any(h in m.group(0) for h in HEDGE_WORDS):
+                    continue
+                bad.append(f"services/{name}:{i} '{m.group(0)}'")
+    assert not bad, "사용자에게 보이는 문장에 개선 결과를 확정하는 표현이 있다:\n" + "\n".join(bad)

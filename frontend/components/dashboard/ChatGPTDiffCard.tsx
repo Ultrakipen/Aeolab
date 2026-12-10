@@ -118,7 +118,7 @@ export default function ChatGPTDiffCard({
           + (topMissingKeywords.length > 3 ? ` 외 ${topMissingKeywords.length - 3}개 누락` : " 누락")
         : "업종별 키워드 분석 완료",
       detail: topMissingKeywords.length > 0
-        ? "업종 핵심 키워드 중 소개글·리뷰에서 발견되지 않은 키워드입니다. 소개글·소식에 추가하면 키워드 점수가 다음 측정에서 오르고, 네이버 AI 브리핑 노출 가능성도 개선됩니다."
+        ? "업종 핵심 키워드 중 소개글·리뷰에서 발견되지 않은 키워드입니다. 소개글·소식에 추가하면 다음 측정 때 키워드 항목에 반영되고, 네이버 AI 브리핑 노출 가능성에도 도움이 될 수 있습니다."
         : "ChatGPT는 내 가게에 '어떤 키워드가 없는지' 구체적으로 알 수 없습니다",
       highlight: topMissingKeywords.length > 0,
     },

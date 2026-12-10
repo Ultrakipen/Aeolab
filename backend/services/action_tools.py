@@ -964,7 +964,7 @@ def pick_top_action(scan_result: dict, biz_category: str, keyword_gap=None) -> d
             "title": "스마트플레이스 등록 또는 정보 보강",
             "description": (
                 "AI 검색 노출의 가장 기본인 네이버 스마트플레이스가 비어있거나 미등록 상태입니다. "
-                "주소·전화번호·영업시간·대표 사진을 채우면 점수의 절반 이상이 즉시 올라갑니다."
+                "주소·전화번호·영업시간·대표 사진을 채우면 이후 모든 개선의 바탕이 됩니다."
             ),
             "expected_impact": "AI 검색 노출 기반 조성 — 모든 항목의 첫 단계",
             "estimated_time_min": 15,
@@ -1046,7 +1046,7 @@ def pick_top_action(scan_result: dict, biz_category: str, keyword_gap=None) -> d
                 "사장님 답변에 가게 강점 키워드를 담으면 네이버가 내 가게 특징을 더 정확하게 파악합니다. "
                 "네이버 플레이스 플러스 AI 답글 도구로 초안을 받은 뒤, "
                 "업종 핵심 키워드가 포함됐는지 확인하고 등록해 주세요. "
-                "(AI 초안에는 키워드가 빠질 수 있으니 직접 한 단어 추가가 효과적입니다.)"
+                "(AI 초안에는 키워드가 빠질 수 있으니 직접 한 단어 추가하면 도움이 될 수 있습니다.)"
             ),
             "expected_impact": "네이버 검색 키워드 인식 강화 — 효과 3~7일 이내",
             "estimated_time_min": 3,

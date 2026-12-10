@@ -1792,7 +1792,7 @@ function BriefingIneligibilityBanner({ business, isBlogLikely }: { business?: Bu
             </p>
             <p className="text-sm md:text-base text-gray-700 leading-relaxed">
               미리 블로그를 잘 정비해두면 확대 시 언급 가능성이 높아집니다 (측정 기준, 100% 보장 아님).
-              현재도 네이버 AI탭·일반 검색 노출에 효과적입니다. ChatGPT·Gemini는 구글 비즈니스 프로필이 더 직접적입니다.
+              현재도 네이버 AI탭·일반 검색 노출에 도움이 될 수 있습니다. ChatGPT·Gemini는 구글 비즈니스 프로필이 더 직접적입니다.
             </p>
           </>
         ) : (

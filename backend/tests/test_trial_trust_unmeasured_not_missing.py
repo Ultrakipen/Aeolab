@@ -81,6 +81,7 @@ def test_blog_verdict_has_no_negative_conclusion():
     result = _read(*RESULT_STEP)
     assert "글이 적은 편" not in ways
     assert "건 적습니다" not in result
+    assert "건 적습니다" not in _read(*STATUS)   # 네이버 현황 탭의 경쟁 가게 비교도 같은 이유(상위 100건 집계)로 부정 단정 금지
     assert "부족한 쪽은 네이버 지역 검색" not in ways
     # 긍정 결론("가장 많아요")은 그대로 — 적게 잡히는 쪽으로만 틀리므로 안전
     assert "주변 ${total}곳 중 가장 많아요" in ways
