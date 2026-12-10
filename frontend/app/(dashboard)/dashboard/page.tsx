@@ -14,6 +14,7 @@ import FirstScanBanner from "@/components/onboarding/FirstScanBanner";
 import { MaintenanceBanner } from "@/components/dashboard/MaintenanceBanner";
 import DashboardScoreZone from "./sections/DashboardScoreZone";
 import DashboardActionZone from "./sections/DashboardActionZone";
+import { freshGuideGoal } from "@/lib/guideGoal";
 import DashboardInsightZone from "./sections/DashboardInsightZone";
 import StrengthSignalsCard from "@/components/dashboard/StrengthSignalsCard";
 
@@ -158,7 +159,7 @@ export default async function DashboardPage({
           : Promise.resolve(null),
         // context 필터 필수(2026-09-02) — 없으면 ad_defense 등 다른 기능의 콘텐츠 없는
         // 카운터 행이 최신일 때 대시보드 "다음 할 일" 카드가 빈 값으로 표시됨
-        supabase.from("guides").select("priority_json, next_month_goal, tools_json")
+        supabase.from("guides").select("priority_json, next_month_goal, tools_json, generated_at")
           .eq("business_id", business.id).in("context", ["location_based", "non_location"])
           .order("generated_at", { ascending: false }).limit(1)
           .then((r) => ({ data: r.data?.[0] ?? null })),
@@ -210,7 +211,7 @@ export default async function DashboardPage({
     : nextScanLabel(plan);
 
   // ── 가이드 파생 ───────────────────────────────────────────────
-  type GuideData = { priority_json?: string[]; next_month_goal?: string; tools_json?: { faq_list?: { question: string; answer: string }[]; naver_post_template?: string; direct_briefing_paths?: { path_label?: string }[]; } } | null;
+  type GuideData = { priority_json?: string[]; next_month_goal?: string; generated_at?: string | null; tools_json?: { faq_list?: { question: string; answer: string }[]; naver_post_template?: string; direct_briefing_paths?: { path_label?: string }[]; } } | null;
   const guideData = latestGuide as GuideData;
   const guideTopAction = guideData?.priority_json?.[0] ?? null;
   const briefingPathLabel = guideData?.tools_json?.direct_briefing_paths?.[0]?.path_label ?? null;
@@ -234,7 +235,8 @@ export default async function DashboardPage({
   );
   // 키워드 기반 "이번 주" 과제는 쓰지 않는다 — 업종 표준 키워드를 사장님 입력 텍스트와 비교한 값이라 근거가 약하다(2026-10-27)
   const actionCardWeek = guideData?.tools_json?.naver_post_template ? "스마트플레이스 '소식' 탭에 새 공지를 등록하세요" : null;
-  const actionCardMonth = guideData?.next_month_goal ?? null;
+  // 문장에 생성 시점의 연월이 들어 있어 30일이 지나면 "이번 달 목표"로 보여 주지 않는다(lib/guideGoal.ts, 2026-12-10).
+  const actionCardMonth = freshGuideGoal(guideData?.next_month_goal, guideData?.generated_at);
 
   const todayTasks: { no: number; title: string; desc: string; time: string; link: string }[] = [];
   if (todayActionText) todayTasks.push({ no: 1, title: "오늘 바로", desc: todayActionText, time: "5분", link: "/guide" });

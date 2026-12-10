@@ -113,7 +113,7 @@ export default function ClaimGate({
   return (
     <section
       aria-labelledby="claim-gate-title"
-      className="mt-6 rounded-xl bg-white border-2 border-blue-200 p-4 md:p-8 shadow-sm"
+      className="mt-6 rounded-xl bg-white border-2 border-slate-200 p-4 md:p-8 shadow-sm"
     >
       <header className="mb-4 md:mb-6">
         <h3
@@ -153,7 +153,7 @@ export default function ClaimGate({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm md:text-base focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm md:text-base focus:border-[#27355c] focus:outline-none focus:ring-2 focus:ring-blue-200"
           />
         </div>
 
@@ -172,7 +172,7 @@ export default function ClaimGate({
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="010-1234-5678"
-            className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm md:text-base focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm md:text-base focus:border-[#27355c] focus:outline-none focus:ring-2 focus:ring-blue-200"
           />
           <p className="mt-1 text-sm text-gray-600">
             카카오 알림톡으로 점수 변화를 알려드립니다. 입력하지 않으면 이메일로만 알림 드립니다.
@@ -184,7 +184,7 @@ export default function ClaimGate({
             type="checkbox"
             checked={marketingOptIn}
             onChange={(e) => setMarketingOptIn(e.target.checked)}
-            className="mt-1 h-4 w-4 md:h-5 md:w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-200"
+            className="mt-1 h-4 w-4 md:h-5 md:w-5 rounded border-gray-300 text-[#27355c] focus:ring-blue-200"
           />
           <span className="text-sm md:text-base text-gray-700 leading-snug">
             마케팅 정보 수신에 동의합니다 <span className="text-gray-600">(선택)</span> —
@@ -195,7 +195,7 @@ export default function ClaimGate({
         {error && (
           <p
             role="alert"
-            className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm md:text-base text-red-700"
+            className="rounded-lg bg-white border border-red-200 px-3 py-2 text-sm md:text-base text-red-700"
           >
             {error}
           </p>
@@ -204,7 +204,7 @@ export default function ClaimGate({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-xl bg-blue-600 px-4 py-3 md:py-4 text-sm md:text-base font-bold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
+          className="w-full rounded-xl bg-[#27355c] px-4 py-3 md:py-4 text-sm md:text-base font-bold text-white shadow-sm transition-colors hover:bg-[#27355c] disabled:cursor-not-allowed disabled:bg-blue-400"
         >
           {submitting ? "저장 중..." : "결과 저장 + 7일 후 재진단 알림 받기"}
         </button>

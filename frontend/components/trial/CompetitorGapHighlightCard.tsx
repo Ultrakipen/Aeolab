@@ -32,9 +32,9 @@ export default function CompetitorGapHighlightCard({
             {avgScore.toFixed(1)}점
           </p>
         </div>
-        <div className="bg-blue-50 rounded-xl py-3 px-2 border-2 border-blue-400">
-          <p className="text-sm text-blue-600 font-semibold mb-1">내 가게</p>
-          <p className="text-2xl md:text-3xl font-bold text-blue-700">
+        <div className="bg-white rounded-xl py-3 px-2 border-2 border-blue-400">
+          <p className="text-sm text-[#27355c] font-semibold mb-1">내 가게</p>
+          <p className="text-2xl md:text-3xl font-bold text-[#27355c]">
             {myScore}점
           </p>
         </div>
@@ -49,13 +49,13 @@ export default function CompetitorGapHighlightCard({
       {/* 갭 배지 */}
       <div className="flex justify-center mb-4">
         {isAhead ? (
-          <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 font-semibold text-sm md:text-base px-4 py-1.5 rounded-full">
+          <span className="inline-flex items-center gap-1.5 bg-slate-100 text-emerald-800 font-semibold text-sm md:text-base px-4 py-1.5 rounded-full">
             업종 평균보다{" "}
             <strong>{gap.toFixed(1)}점</strong>{" "}
             앞섬
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 bg-red-100 text-red-700 font-semibold text-sm md:text-base px-4 py-1.5 rounded-full">
+          <span className="inline-flex items-center gap-1.5 bg-slate-100 text-red-700 font-semibold text-sm md:text-base px-4 py-1.5 rounded-full">
             업종 평균보다{" "}
             <strong>{gap.toFixed(1)}점</strong>{" "}
             뒤처짐

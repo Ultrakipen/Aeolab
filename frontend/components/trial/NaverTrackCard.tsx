@@ -22,35 +22,35 @@ function getBriefingBadge(
   if (userGroup === "INACTIVE" || userGroup === "franchise") {
     return {
       label: "플레이스형 AI 브리핑 비대상",
-      colorClass: "bg-amber-100 text-amber-800 border border-amber-300",
+      colorClass: "bg-slate-100 text-amber-800 border border-amber-300",
       icon: <Minus className="w-4 h-4" />,
     };
   }
   if (!isSmartPlace) {
     return {
       label: "스마트플레이스 미등록",
-      colorClass: "bg-red-100 text-red-800 border border-red-300",
+      colorClass: "bg-slate-100 text-red-800 border border-red-300",
       icon: <X className="w-4 h-4" />,
     };
   }
   if (inBriefing === true) {
     return {
       label: "노출 중",
-      colorClass: "bg-green-100 text-green-800 border border-green-300",
+      colorClass: "bg-slate-100 text-green-800 border border-green-300",
       icon: <Check className="w-4 h-4" />,
     };
   }
   if (inBriefing === false) {
     return {
       label: "미노출",
-      colorClass: "bg-red-100 text-red-800 border border-red-300",
+      colorClass: "bg-slate-100 text-red-800 border border-red-300",
       icon: <X className="w-4 h-4" />,
     };
   }
   // null — 무료 체험에서 미측정
   return {
     label: "무료 체험 미포함",
-    colorClass: "bg-blue-50 text-blue-700 border border-blue-200",
+    colorClass: "bg-white text-[#27355c] border border-slate-200",
     icon: <ArrowRight className="w-4 h-4" />,
   };
 }
@@ -96,8 +96,8 @@ export default function NaverTrackCard({
   const isGlobal = userGroup === "INACTIVE" || userGroup === "franchise";
 
   const bgClass = isGlobal
-    ? "bg-amber-50 border-amber-200"
-    : "bg-blue-50 border-blue-200";
+    ? "bg-white border-amber-200"
+    : "bg-white border-slate-200";
 
   const badge = getBriefingBadge(inBriefing, isSmartPlace, userGroup);
   const deficiency = getDeficiencyMessage(
@@ -114,7 +114,7 @@ export default function NaverTrackCard({
     score >= 80
       ? "text-emerald-700"
       : score >= 65
-        ? "text-blue-600"
+        ? "text-[#27355c]"
         : score >= 45
           ? "text-amber-700"
           : score >= 25
@@ -130,7 +130,7 @@ export default function NaverTrackCard({
 
       {/* 비대상 업종 최상단 명시 배너 */}
       {isNonBriefing && (
-        <div className="flex items-center gap-2 bg-amber-100 border border-amber-300 rounded-xl px-3 py-2.5 mb-4">
+        <div className="flex items-center gap-2 bg-slate-100 border border-amber-300 rounded-xl px-3 py-2.5 mb-4">
           <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
           <p className="text-sm font-bold text-amber-900 break-keep">
             {userGroup === "LIKELY"
@@ -173,7 +173,7 @@ export default function NaverTrackCard({
 
       {/* 핵심 결핍 메시지 */}
       {deficiency && (
-        <div className="bg-red-50 border border-red-100 rounded-xl px-3 py-2.5 mb-3">
+        <div className="bg-white border border-red-100 rounded-xl px-3 py-2.5 mb-3">
           <p className="text-sm font-semibold text-red-800 leading-relaxed break-keep">
             {deficiency}
           </p>
@@ -182,8 +182,8 @@ export default function NaverTrackCard({
 
       {/* ACTIVE: 정식 스캔 안내 */}
       {inBriefing === null && userGroup === "ACTIVE" && isSmartPlace && (
-        <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2.5 mb-3">
-          <p className="text-sm text-blue-700 leading-relaxed break-keep">
+        <div className="bg-white border border-slate-200 rounded-xl px-3 py-2.5 mb-3">
+          <p className="text-sm text-[#27355c] leading-relaxed break-keep">
             가입 후 정식 측정에서는 네이버 AI 브리핑 노출 여부를 실시간으로 직접 확인합니다.
           </p>
         </div>
@@ -191,8 +191,8 @@ export default function NaverTrackCard({
 
       {/* LIKELY: 대체 채널 안내 */}
       {userGroup === "LIKELY" && (
-        <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2.5 mb-3">
-          <p className="text-sm text-blue-700 leading-relaxed break-keep">
+        <div className="bg-white border border-slate-200 rounded-xl px-3 py-2.5 mb-3">
+          <p className="text-sm text-[#27355c] leading-relaxed break-keep">
             스마트플레이스 정보를 잘 갖추면 네이버 플레이스 노출과 네이버 AI탭 검색에 효과적입니다. ChatGPT·Gemini 노출은 구글 비즈니스 프로필 등록이 더 직접적입니다.
           </p>
         </div>
@@ -200,7 +200,7 @@ export default function NaverTrackCard({
 
       {/* 노출 중인 경우 긍정 메시지 */}
       {inBriefing === true && !isGlobal && (
-        <div className="bg-green-50 border border-green-200 rounded-xl px-3 py-2.5 mb-3">
+        <div className="bg-white border border-green-200 rounded-xl px-3 py-2.5 mb-3">
           <p className="text-sm font-semibold text-green-800 leading-relaxed break-keep">
             현재 네이버 AI 브리핑에 노출되고 있습니다. 소식 업데이트로 순위를 유지하세요.
           </p>
@@ -209,7 +209,7 @@ export default function NaverTrackCard({
 
       {/* INACTIVE/franchise 안내 */}
       {isGlobal && (
-        <div className="bg-amber-100 border border-amber-200 rounded-xl px-3 py-2.5 mb-3">
+        <div className="bg-slate-100 border border-amber-200 rounded-xl px-3 py-2.5 mb-3">
           <p className="text-sm font-semibold text-amber-900 leading-relaxed break-keep">
             이 업종의 주요 AI 노출 경로는 네이버 AI탭(업종 제한 발표 없음, 2026-06-25 정식 출시) + ChatGPT·Gemini입니다. 아래 섹션에서 개선 방법을 확인하세요.
           </p>
@@ -223,10 +223,10 @@ export default function NaverTrackCard({
             <span
               className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full ${
                 blogCount >= 10
-                  ? "bg-green-100 text-green-700"
+                  ? "bg-slate-100 text-green-700"
                   : blogCount > 0
-                    ? "bg-yellow-100 text-yellow-700"
-                    : "bg-red-100 text-red-700"
+                    ? "bg-slate-100 text-yellow-700"
+                    : "bg-slate-100 text-red-700"
               }`}
             >
               {blogCount >= 10 ? (
@@ -240,7 +240,7 @@ export default function NaverTrackCard({
             </span>
             <span
               className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full ${
-                hasIntro ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"
+                hasIntro ? "bg-slate-100 text-green-700" : "bg-gray-100 text-gray-600"
               }`}
             >
               {hasIntro ? <Check className="w-4 h-4" /> : <Minus className="w-4 h-4" />} 소개글
@@ -258,12 +258,12 @@ export default function NaverTrackCard({
       {isSmartPlace && !isGlobal && (
         <div className="flex items-center gap-2 mt-2 flex-wrap">
           <span
-            className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full ${hasIntro ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+            className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full ${hasIntro ? "bg-slate-100 text-green-700" : "bg-slate-100 text-red-700"}`}
           >
             {hasIntro ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />} 소개글
           </span>
           <span
-            className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full ${blogCount >= 3 ? "bg-green-100 text-green-700" : blogCount > 0 ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}`}
+            className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full ${blogCount >= 3 ? "bg-slate-100 text-green-700" : blogCount > 0 ? "bg-slate-100 text-yellow-700" : "bg-slate-100 text-red-700"}`}
           >
             {blogCount >= 3 ? <Check className="w-4 h-4" /> : blogCount > 0 ? <AlertTriangle className="w-4 h-4" /> : <X className="w-4 h-4" />} 블로그{" "}
             {blogCount}건
@@ -273,7 +273,7 @@ export default function NaverTrackCard({
 
       {/* 다음 행동 안내 */}
       {!isGlobal && (
-        <p className="text-sm text-blue-700 font-medium mt-3 leading-relaxed break-keep">
+        <p className="text-sm text-[#27355c] font-medium mt-3 leading-relaxed break-keep">
           → 아래 &lsquo;오늘 할 일&rsquo; 섹션에서 개선 방법을 확인하세요.
         </p>
       )}

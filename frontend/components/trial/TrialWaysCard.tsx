@@ -39,7 +39,7 @@ const TONE_TEXT: Record<Tone, string> = {
 function StateTag({ state }: { state: Way["state"] }) {
   if (state === "measured") {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-green-50 border border-green-200 px-2.5 py-0.5 text-sm font-bold text-green-800">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white border border-green-200 px-2.5 py-0.5 text-sm font-bold text-green-800">
         <span className="h-2 w-2 rounded-full bg-green-600" aria-hidden="true" />직접 재 봄
       </span>
     );
@@ -272,7 +272,7 @@ export function ChannelWaysCard({
         type="button"
         onClick={() => setShowMeta((v) => !v)}
         aria-expanded={showMeta}
-        className={`${measuredWays.length > 0 ? "" : "hidden"} md:hidden mt-3 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-blue-700`}
+        className={`${measuredWays.length > 0 ? "" : "hidden"} md:hidden mt-3 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-[#27355c]`}
       >
         {showMeta ? "영향 주는 것·걸리는 시간 접기" : "길마다 영향 주는 것·걸리는 시간 보기"}
       </button>
@@ -342,8 +342,8 @@ export function CompareVerdictCard({
   const tip = hasBlog && hasRank && blogGood && !myRank ? " 지역 검색은 상위 5곳까지만 볼 수 있어, 그 아래 순위는 알 수 없어요." : "";
 
   return (
-    <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 mb-4">
-      <p className="text-sm font-bold text-blue-900 mb-0.5">주변 가게와 비교하면</p>
+    <div className="rounded-xl border border-slate-200 border-l-4 border-l-[#1f6e80] bg-white px-4 py-3 mb-4 shadow-sm">
+      <p className="text-sm font-bold text-[#1f6e80] mb-0.5">주변 가게와 비교하면</p>
       <p className="text-base md:text-lg font-bold text-slate-900 leading-snug break-keep">
         {[blogPart, rankPart].filter(Boolean).join(" ")}
         {tip}
@@ -377,13 +377,13 @@ export function DiagnosisFixCard({
   return (
     <section
       aria-labelledby="trial-fix-h"
-      className="rounded-xl border border-dashed border-amber-400 bg-amber-50 px-4 py-4 mb-4"
+      className="rounded-xl border border-dashed border-amber-400 bg-white px-4 py-4 mb-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="trial-fix-h" className="text-base md:text-lg font-extrabold text-slate-900 break-keep">
           직접 확인하지 못한 항목이 있어요
         </h2>
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-bold text-amber-900">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-sm font-bold text-amber-900">
           <span className="h-2 w-2 rounded-full border-2 border-dashed border-amber-800" aria-hidden="true" />짐작한 값
         </span>
       </div>
@@ -400,7 +400,7 @@ export function DiagnosisFixCard({
                 onClick={() => r.set(true)}
                 aria-pressed={r.value === true}
                 className={`min-h-[44px] rounded-xl border-2 px-2 py-2 text-sm font-bold ${
-                  r.value === true ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+                  r.value === true ? "border-[#27355c] bg-white text-[#27355c]" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
                 }`}
               >
                 {r.yes}
@@ -410,7 +410,7 @@ export function DiagnosisFixCard({
                 onClick={() => r.set(false)}
                 aria-pressed={r.value === false}
                 className={`min-h-[44px] rounded-xl border-2 px-2 py-2 text-sm font-bold ${
-                  r.value === false ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+                  r.value === false ? "border-[#27355c] bg-white text-[#27355c]" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
                 }`}
               >
                 {r.no}
@@ -454,7 +454,7 @@ export function MobileCollapse({
           <span className="block text-base font-extrabold text-slate-900 break-keep">{title}</span>
           <span className="block text-sm text-slate-600 break-keep">{hint}</span>
         </span>
-        <span className="shrink-0 text-sm font-bold text-blue-700">{open ? "접기" : "펼치기"}</span>
+        <span className="shrink-0 text-sm font-bold text-[#27355c]">{open ? "접기" : "펼치기"}</span>
       </button>
       <div className={`${open ? "block mt-3" : "hidden"} md:block`}>{children}</div>
     </div>
@@ -481,7 +481,7 @@ function AreaGroupBox({ label, group, sample }: { label: string; group: TrialCha
       )}
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <div className="h-4 rounded-lg bg-slate-100 overflow-hidden" aria-hidden="true">
-          <div className="h-full rounded-lg bg-blue-700" style={{ width: `${freq === 0 ? 0 : Math.max(3, Math.round((freq / sample) * 100))}%` }} />
+          <div className="h-full rounded-lg bg-[#27355c]" style={{ width: `${freq === 0 ? 0 : Math.max(3, Math.round((freq / sample) * 100))}%` }} />
         </div>
         <p className="text-sm md:text-base font-extrabold text-slate-900 tabular-nums">{freq}번 / {sample}번</p>
       </div>
@@ -553,11 +553,11 @@ export function AreaCompareCard({
         <h2 id="trial-area-h" className="text-base md:text-lg font-extrabold text-slate-900 break-keep">
           ChatGPT는 어느 가게를 추천했을까요
         </h2>
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-green-50 border border-green-200 px-2.5 py-0.5 text-sm font-bold text-green-800">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white border border-green-200 px-2.5 py-0.5 text-sm font-bold text-green-800">
           <span className="h-2 w-2 rounded-full bg-green-600" aria-hidden="true" />직접 재 본 값
         </span>
       </div>
-      <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2.5 text-sm md:text-base font-medium text-slate-900 leading-snug break-keep">{verdict}</p>
+      <p className="mt-3 rounded-lg bg-white px-3 py-2.5 text-sm md:text-base font-medium text-slate-900 leading-snug break-keep">{verdict}</p>
 
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <AreaGroupBox label="구 이름으로 물었을 때" group={gu} sample={gS} />
@@ -565,13 +565,13 @@ export function AreaCompareCard({
       </div>
 
       {sibling && (
-        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900 leading-snug break-keep">
+        <p className="mt-3 rounded-lg bg-white px-3 py-2.5 text-sm text-amber-900 leading-snug break-keep">
           &lsquo;{sibling.name}&rsquo;은 내 가게(&lsquo;{businessName}&rsquo;)와 같은 가게일 수 있어요. 같은 가게라면 실제 추천 횟수는 더 많아요.
         </p>
       )}
       {big && (
-        <p className="mt-3 rounded-lg border border-blue-300 px-3 py-2.5 text-sm md:text-base text-slate-900 leading-snug break-keep">
-          <b className="text-blue-800">이렇게 해 보세요</b> 소개글과 블로그 글 제목에 가게가 있는 동네·역 이름(예: {name})을 넣어 보세요. 실제로 그 동네에 있는 가게일 때만 쓰세요.
+        <p className="mt-3 rounded-lg border border-slate-200 px-3 py-2.5 text-sm md:text-base text-slate-900 leading-snug break-keep">
+          <b className="text-[#27355c]">이렇게 해 보세요</b> 소개글과 블로그 글 제목에 가게가 있는 동네·역 이름(예: {name})을 넣어 보세요. 실제로 그 동네에 있는 가게일 때만 쓰세요.
         </p>
       )}
       <p className="mt-3 text-sm text-slate-600 leading-snug break-keep">
@@ -614,11 +614,11 @@ export function GoogleMapCard({ businessName, data }: { businessName: string; da
         <h2 id="trial-gmap-h" className="text-base md:text-lg font-extrabold text-slate-900 break-keep">
           구글 지도에서는 이렇게 보여요
         </h2>
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-green-50 border border-green-200 px-2.5 py-0.5 text-sm font-bold text-green-800">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white border border-green-200 px-2.5 py-0.5 text-sm font-bold text-green-800">
           <span className="h-2 w-2 rounded-full bg-green-600" aria-hidden="true" />직접 재 본 값
         </span>
       </div>
-      <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2.5 text-sm md:text-base font-medium text-slate-900 leading-snug break-keep">{verdict}</p>
+      <p className="mt-3 rounded-lg bg-white px-3 py-2.5 text-sm md:text-base font-medium text-slate-900 leading-snug break-keep">{verdict}</p>
       {mine && (
         <p className="mt-2 text-sm md:text-base text-slate-800 leading-snug break-keep">
           내 가게: <b>{mine.name}</b> · {rate(mine.rating, mine.rating_count)}

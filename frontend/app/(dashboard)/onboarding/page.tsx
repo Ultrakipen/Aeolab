@@ -1004,7 +1004,7 @@ export default function OnboardingPage() {
                   </div>
                   <p className="text-base text-yellow-800 leading-relaxed mb-2">
                     카카오맵은 한국에서 네이버 다음으로 많이 사용되는 지역 검색 서비스입니다.
-                    영업시간·전화번호·사진을 등록하면 카카오 AI 검색 노출이 향상됩니다.
+                    영업시간·전화번호·사진을 등록하면 카카오 AI 검색 노출에 도움이 될 수 있습니다.
                   </p>
                   <a
                     href="https://map.kakao.com"

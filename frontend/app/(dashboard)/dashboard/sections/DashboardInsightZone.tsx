@@ -265,7 +265,7 @@ export default function DashboardInsightZone({
         <Search className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
         <p className="text-sm text-blue-900 leading-relaxed break-keep">
           {isActiveOrLikely ? (
-            <><strong>아래 AI 브리핑·AI탭 노출을 높이는 개선 활동은 네이버 일반 검색 상위 노출에도 함께 도움이 됩니다.</strong> 소개글·리뷰·블로그를 채울수록 검색 순위와 AI 노출이 같이 올라갑니다.</>
+            <><strong>아래 AI 브리핑·AI탭 노출을 높이는 개선 활동은 네이버 일반 검색 상위 노출에도 함께 도움이 됩니다.</strong> 소개글·리뷰·블로그를 채울수록 검색 순위와 AI 노출에 함께 도움이 될 수 있습니다.</>
           ) : (
             <><strong>네이버 일반 검색 상위 노출은 지금도 가능합니다.</strong> 스마트플레이스 정보 개선·블로그 후기로 검색 결과 상위에 노출될 수 있습니다.</>
           )}

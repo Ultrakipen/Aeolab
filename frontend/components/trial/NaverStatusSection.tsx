@@ -210,7 +210,7 @@ export default function NaverStatusSection({
                     !kr.exposed
                       ? "bg-slate-50 border border-slate-200"
                       : kr.rank !== null && kr.rank <= 5
-                      ? "bg-emerald-50 border border-emerald-100"
+                      ? "bg-white border border-emerald-100"
                       : "bg-slate-50 border border-slate-100"
                   }`}
                 >
@@ -220,13 +220,13 @@ export default function NaverStatusSection({
                       kr.rank <= 3
                         ? "text-emerald-700"
                         : kr.rank <= 10
-                        ? "text-blue-700"
+                        ? "text-[#27355c]"
                         : "text-amber-700"
                     }`}>
                       {kr.rank}위
                     </span>
                   ) : (
-                    <span className="text-sm font-semibold shrink-0 text-slate-400">미노출</span>
+                    <span className="text-sm font-semibold shrink-0 text-slate-600">미노출</span>
                   )}
                 </div>
               ))}
@@ -258,24 +258,24 @@ export default function NaverStatusSection({
                     key={comp.rank}
                     className={`flex items-center gap-3 rounded-lg px-3 py-2 ${
                       isMe
-                        ? "bg-blue-50 border border-blue-200"
+                        ? "bg-white border border-slate-200"
                         : "bg-slate-50"
                     }`}
                   >
                     <span
                       className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-sm font-black ${
                         isMe
-                          ? "bg-blue-600 text-white"
+                          ? "bg-[#27355c] text-white"
                           : "bg-slate-200 text-slate-600"
                       }`}
                     >
                       {comp.rank}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-semibold truncate ${isMe ? "text-blue-800" : "text-slate-700"}`}>
+                      <p className={`text-sm font-semibold truncate ${isMe ? "text-[#27355c]" : "text-slate-700"}`}>
                         {comp.name}
                         {isMe && (
-                          <span className="ml-2 text-xs font-bold text-blue-600 bg-blue-100 px-1.5 py-0.5 rounded-full">
+                          <span className="ml-2 text-xs font-bold text-[#27355c] bg-slate-100 px-1.5 py-0.5 rounded-full">
                             내 가게
                           </span>
                         )}
@@ -289,14 +289,14 @@ export default function NaverStatusSection({
               })}
               {/* 내 가게가 5위 밖이지만 20위 내인 경우 */}
               {myRankNum !== null && myRankNum > 5 && myRankNum <= 20 && (
-                <li className="flex items-center gap-3 rounded-lg px-3 py-2 bg-amber-50 border border-amber-200">
-                  <span className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-sm font-black bg-amber-400 text-white">
+                <li className="flex items-center gap-3 rounded-lg px-3 py-2 bg-white border border-amber-200">
+                  <span className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-sm font-black bg-amber-700 text-white">
                     {myRankNum}
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-amber-800">
                       {businessName}
-                      <span className="ml-2 text-xs font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded-full">
+                      <span className="ml-2 text-xs font-bold text-amber-700 bg-slate-100 px-1.5 py-0.5 rounded-full">
                         내 가게 ({myRankNum}위)
                       </span>
                     </p>
@@ -306,7 +306,7 @@ export default function NaverStatusSection({
               {/* 20위 밖 */}
               {!inTop20 && isSmartPlace && (
                 <li className="flex items-center gap-3 rounded-lg px-3 py-2 bg-slate-50 border border-slate-200">
-                  <span className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-sm font-black bg-slate-400 text-white">
+                  <span className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-sm font-black bg-slate-600 text-white">
                     ?
                   </span>
                   <p className="text-sm font-semibold text-slate-700 break-keep">
@@ -316,7 +316,7 @@ export default function NaverStatusSection({
               )}
             </ol>
           ) : !isSmartPlace ? (
-            <div className="flex items-center gap-3 rounded-lg px-3 py-3 bg-red-50 border border-red-200">
+            <div className="flex items-center gap-3 rounded-lg px-3 py-3 bg-white border border-red-200">
               <XCircle className="w-5 h-5 text-red-700 shrink-0" />
               <p className="text-sm font-semibold text-red-700">
                 {businessName} — 검색 결과에 없음 (스마트플레이스 미등록)
@@ -369,8 +369,8 @@ export default function NaverStatusSection({
             label="최근 소식"
             ok={hasRecentPost}
             value={postFromOwner ? "입력하신 값" : undefined}
-            okNote="신선도 점수가 높아집니다"
-            failNote="소식이 없으면 신선도 점수가 낮아집니다 — 월 1회 이상 소식을 게시하세요"
+            okNote="신선도에 도움이 될 수 있습니다"
+            failNote="소식이 없으면 신선도 평가에 불리할 수 있습니다 — 월 1회 이상 소식을 게시하세요"
             unknownNote={"AEOlab이 최근 소식을 직접 읽지 못했어요. 스마트플레이스에서 최근 7일 안에 올린 소식이 있는지 확인해 보세요." + SIGNUP_NOTE}
           />
           {isSmartPlace && photoCount != null && (
@@ -416,18 +416,18 @@ export default function NaverStatusSection({
           </div>
           <div className="px-4 py-3">
             {briefingCategory === "active" && inBriefing === null && (
-              <div className="flex items-start gap-3 bg-blue-50 rounded-lg px-3 py-3 border border-blue-200">
+              <div className="flex items-start gap-3 bg-white rounded-lg px-3 py-3 border border-slate-200">
                 <Lock className="w-5 h-5 inline-block shrink-0" aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-semibold text-blue-800">무료 체험에서는 AI 브리핑 실측 미포함</p>
-                  <p className="text-sm text-blue-700 mt-0.5 leading-snug break-keep">
+                  <p className="text-sm font-semibold text-[#27355c]">무료 체험에서는 AI 브리핑 실측 미포함</p>
+                  <p className="text-sm text-[#27355c] mt-0.5 leading-snug break-keep">
                     가입 후 1회 체험과 구독에서 네이버 AI 브리핑 실측 결과(노출 여부·소개 문장)를 확인하세요
                   </p>
                 </div>
               </div>
             )}
             {briefingCategory === "active" && inBriefing === true && (
-              <div className="flex items-start gap-3 bg-green-50 rounded-lg px-3 py-3 border border-green-200">
+              <div className="flex items-start gap-3 bg-white rounded-lg px-3 py-3 border border-green-200">
                 <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-green-800">AI 브리핑에 노출 중입니다</p>
@@ -439,11 +439,11 @@ export default function NaverStatusSection({
             )}
             {briefingCategory === "active" && inBriefing === false && (
               <div className="space-y-2">
-                <div className="flex items-start gap-3 bg-red-50 rounded-lg px-3 py-3 border border-red-200">
+                <div className="flex items-start gap-3 bg-white rounded-lg px-3 py-3 border border-red-200">
                   <XCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
                   <p className="text-sm font-semibold text-red-700">현재 AI 브리핑에 나오지 않습니다</p>
                 </div>
-                <div className="bg-amber-50 rounded-lg px-3 py-2.5 border border-amber-200">
+                <div className="bg-white rounded-lg px-3 py-2.5 border border-amber-200">
                   <p className="text-sm font-semibold text-amber-800 mb-1">가장 빠른 개선 방법</p>
                   {hasIntro === false ? (
                     <p className="text-sm text-amber-700 leading-snug break-keep">
@@ -465,7 +465,7 @@ export default function NaverStatusSection({
               </div>
             )}
             {briefingCategory === "likely" && inBriefing === true && (
-              <div className="flex items-start gap-3 bg-green-50 rounded-lg px-3 py-3 border border-green-200">
+              <div className="flex items-start gap-3 bg-white rounded-lg px-3 py-3 border border-green-200">
                 <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-green-800">정보형 AI 브리핑에 노출 중입니다</p>
@@ -477,9 +477,9 @@ export default function NaverStatusSection({
             )}
             {briefingCategory === "likely" && inBriefing !== true && (
               <div className="space-y-2">
-                <div className="flex items-start gap-3 bg-blue-50 rounded-lg px-3 py-3 border border-blue-200">
+                <div className="flex items-start gap-3 bg-white rounded-lg px-3 py-3 border border-slate-200">
                   <AlertTriangle className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
-                  <p className="text-sm font-semibold text-blue-800">
+                  <p className="text-sm font-semibold text-[#27355c]">
                     이 업종은 AI 브리핑 확대 준비 중 (2026년 확대 예정)
                   </p>
                 </div>
@@ -520,7 +520,7 @@ export default function NaverStatusSection({
             {/* 내 가게 */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-sm font-semibold text-blue-700 truncate max-w-[60%]">
+                <span className="text-sm font-semibold text-[#27355c] truncate max-w-[60%]">
                   내 가게
                 </span>
                 <span className="text-sm font-bold text-slate-700">{blogCount.toLocaleString()}건</span>
@@ -551,7 +551,7 @@ export default function NaverStatusSection({
             </div>
             {compBlogCount > blogCount && (
               <div className="space-y-2">
-                <div className="flex items-start gap-2 bg-amber-50 rounded-lg px-3 py-2.5 border border-amber-200">
+                <div className="flex items-start gap-2 bg-white rounded-lg px-3 py-2.5 border border-amber-200">
                   <BookOpen className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm text-amber-700 leading-snug break-keep">
@@ -562,12 +562,12 @@ export default function NaverStatusSection({
                     </p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 bg-blue-50 rounded-lg px-3 py-2.5 border border-blue-100">
+                <div className="flex items-start gap-2 bg-white rounded-lg px-3 py-2.5 border border-slate-200">
                   <Lightbulb className="w-4 h-4 inline-block shrink-0 mt-0.5" aria-hidden="true" />
-                  <p className="text-sm text-blue-800 leading-snug break-keep">
+                  <p className="text-sm text-[#27355c] leading-snug break-keep">
                     <strong>블로그보다 빠른 방법:</strong> 소개글에 경쟁사 키워드를 추가하면
-                    블로그 수 격차 없이도 네이버 순위가 올라갑니다.
-                    (블로그는 수개월 소요, 소개글 키워드는 2~4주)
+                    블로그 수 격차와 별개로 네이버 순위에 도움이 될 수 있습니다.
+                    (블로그는 수개월, 소개글 키워드는 2~4주 정도 걸릴 수 있어요 — 기간은 약속할 수 없습니다)
                   </p>
                 </div>
               </div>
@@ -599,18 +599,18 @@ export default function NaverStatusSection({
                       <div key={i} className="bg-slate-50 rounded-lg px-3 py-2.5 border border-slate-100">
                         <p className="text-xs text-slate-500 mb-1.5">&ldquo;{cleanKeyword || kbc.keyword}&rdquo; 검색 시</p>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold text-blue-700">내 가게 {kbc.my_count.toLocaleString()}건</span>
+                          <span className="text-sm font-bold text-[#27355c]">내 가게 {kbc.my_count.toLocaleString()}건</span>
                           <span className="text-slate-300">vs</span>
                           <span className="text-sm font-semibold text-slate-600">
                             {cleanName || kbc.competitor_name} {kbc.competitor_count.toLocaleString()}건
                           </span>
                           {gap > 0 && (
-                            <span className="text-xs font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-full border border-amber-200">
+                            <span className="text-xs font-bold text-amber-700 bg-white px-1.5 py-0.5 rounded-full border border-amber-200">
                               {gap.toLocaleString()}건 격차
                             </span>
                           )}
                           {gap <= 0 && (
-                            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-200">
+                            <span className="text-xs font-bold text-emerald-700 bg-white px-1.5 py-0.5 rounded-full border border-emerald-200">
                               경쟁사 이상
                             </span>
                           )}

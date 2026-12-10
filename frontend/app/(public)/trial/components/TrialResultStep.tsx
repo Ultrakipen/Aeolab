@@ -83,7 +83,7 @@ function ActionFeaturesLock({ onSave }: { onSave: () => void }) {
     { icon: BarChart3, label: "매주 자동 순위 추적 + 30일 추세", desc: "내가 한 행동이 효과 있었는지 확인" },
   ];
   return (
-    <div className="rounded-xl border-2 border-blue-100 bg-white px-4 py-4 mb-4">
+    <div className="rounded-xl border-2 border-slate-200 bg-white px-4 py-4 mb-4">
       <p className="text-sm font-bold text-slate-600 mb-3 flex items-center gap-1.5">
         <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
         구독하면 바로 사용 가능한 기능
@@ -106,7 +106,7 @@ function ActionFeaturesLock({ onSave }: { onSave: () => void }) {
           onSave();
           trackEvent("trial_signup_cta_click", { location: "action_features_lock" });
         }}
-        className="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm py-3 rounded-xl transition-colors"
+        className="block w-full text-center bg-[#27355c] hover:bg-[#27355c] text-white font-bold text-sm py-3 rounded-xl transition-colors"
       >
         무료로 시작하기
       </Link>
@@ -125,7 +125,7 @@ function chatgptFreqLabel(freq: number | undefined, mentioned: boolean | undefin
   if (freq === 0) return { text: "미노출", color: "text-slate-500" };
   const ratio = freq / sampleSize;
   if (ratio >= 0.6) return { text: "자주 노출", color: "text-green-700" };
-  if (ratio >= 0.3) return { text: "가끔 노출", color: "text-blue-700" };
+  if (ratio >= 0.3) return { text: "가끔 노출", color: "text-[#27355c]" };
   return { text: "드물게", color: "text-amber-700" };
 }
 
@@ -133,7 +133,7 @@ function geminiFreqLabel(freq: number | undefined): { text: string; color: strin
   if (freq === undefined) return { text: "미측정", color: "text-slate-500" };
   if (freq === 0) return { text: "미노출", color: "text-slate-500" };
   if (freq >= 7) return { text: "자주 노출", color: "text-green-700" };
-  if (freq >= 4) return { text: "가끔 노출", color: "text-blue-700" };
+  if (freq >= 4) return { text: "가끔 노출", color: "text-[#27355c]" };
   return { text: "드물게", color: "text-amber-700" };
 }
 
@@ -218,7 +218,7 @@ function ScanConclusionCard({
       {strengthItems.length > 0 && (
         <div className="space-y-1.5 mb-3">
           {strengthItems.map((item, i) => (
-            <div key={i} className="flex items-center gap-2.5 rounded-lg bg-green-50 border border-green-100 px-3 py-2">
+            <div key={i} className="flex items-center gap-2.5 rounded-lg bg-white border border-green-100 px-3 py-2">
               <item.icon className="w-4 h-4 text-green-700 shrink-0" aria-hidden="true" />
               <p className="text-sm font-semibold text-green-800 break-keep">{item.text}</p>
             </div>
@@ -228,7 +228,7 @@ function ScanConclusionCard({
 
       {/* 핵심 개선 포인트 1개 */}
       {topMissingKw && (
-        <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 mb-3">
+        <div className="rounded-lg bg-white border border-amber-200 px-3 py-2.5 mb-3">
           <div className="flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0">
@@ -262,7 +262,7 @@ function ScanConclusionCard({
 
         {/* 사진 강점 (photo_count 많을 때만 — 상단 strengthItems에 없는 추가 강점) */}
         {smartPlaceCheck && !smartPlaceCheck.error && (smartPlaceCheck as { photo_count?: number }).photo_count != null && ((smartPlaceCheck as { photo_count?: number }).photo_count ?? 0) >= 30 && (
-          <div className="flex items-start gap-3 rounded-lg px-3 py-2.5 bg-green-50 border border-green-200">
+          <div className="flex items-start gap-3 rounded-lg px-3 py-2.5 bg-white border border-green-200">
             <CheckCircle2 className="w-4 h-4 text-green-700 shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-800 break-keep">
               사진 {(smartPlaceCheck as { photo_count?: number }).photo_count}장 등록 — 풍부한 시각 콘텐츠가 확인됐습니다
@@ -273,7 +273,7 @@ function ScanConclusionCard({
         {/* 네이버 상위권인데 ChatGPT 미노출 — 정상 맥락 설명 */}
         {chatgptExposureFreq === 0 && (!chatgptNeighborhood || chatgptNeighborhood.freq === 0) && (geminiExposureFreq === 0 || geminiExposureFreq === undefined) &&
          naverMyRank !== null && naverMyRank !== undefined && naverMyRank <= 5 && (
-          <div className="flex items-start gap-3 rounded-lg px-3 py-2.5 bg-blue-50 border border-blue-100">
+          <div className="flex items-start gap-3 rounded-lg px-3 py-2.5 bg-white border border-slate-200">
             <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
             <p className="text-sm text-slate-600 break-keep leading-snug">
               <strong className="text-slate-800">네이버 {naverMyRank}위인데 이번 측정에서 ChatGPT 언급이 확인되지 않았습니다.</strong>{" "}
@@ -284,7 +284,7 @@ function ScanConclusionCard({
 
         {/* 네이버 AI 브리핑 실측 결과 (active 업종, 체험 스캔에서 측정된 경우만) */}
         {briefingCategory === "active" && inBriefing !== null && (
-          <div className={`flex items-start gap-3 rounded-lg px-3 py-2.5 ${inBriefing ? "bg-green-50 border border-green-200" : "bg-amber-50 border border-amber-200"}`}>
+          <div className={`flex items-start gap-3 rounded-lg px-3 py-2.5 ${inBriefing ? "bg-white border border-green-200" : "bg-white border border-amber-200"}`}>
             {inBriefing
               ? <CheckCircle2 className="w-4 h-4 text-green-700 shrink-0 mt-0.5" aria-hidden="true" />
               : <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />}
@@ -306,7 +306,7 @@ function ScanConclusionCard({
           ].filter(Boolean) as string[];
           if (missing.length === 0) return null;
           return (
-            <div className="flex items-start gap-3 rounded-lg px-3 py-2.5 bg-amber-50 border border-amber-200">
+            <div className="flex items-start gap-3 rounded-lg px-3 py-2.5 bg-white border border-amber-200">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-slate-800 break-keep">
@@ -322,7 +322,7 @@ function ScanConclusionCard({
 
         {/* 키워드가 이미 모두 갖춰진 경우에만 긍정 메시지 */}
         {missingKws.length === 0 && (
-          <div className="flex items-start gap-3 rounded-lg px-3 py-2.5 bg-green-50 border border-green-200">
+          <div className="flex items-start gap-3 rounded-lg px-3 py-2.5 bg-white border border-green-200">
             <CheckCircle2 className="w-4 h-4 text-green-700 shrink-0 mt-0.5" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-800 break-keep">
               경쟁 가게 핵심 키워드가 이미 갖춰져 있습니다
@@ -335,7 +335,7 @@ function ScanConclusionCard({
         <p className="text-sm text-slate-500 leading-relaxed">
           측정 시점·기기·검색어 구성에 따라 결과가 달라질 수 있습니다
         </p>
-        <a href="#today-action" className="shrink-0 inline-flex items-center min-h-[40px] text-sm font-bold text-blue-600 hover:text-blue-700 whitespace-nowrap ml-3">
+        <a href="#today-action" className="shrink-0 inline-flex items-center min-h-[40px] text-sm font-bold text-[#27355c] hover:text-[#27355c] whitespace-nowrap ml-3">
           오늘 할 일 보기 ↓
         </a>
       </div>
@@ -688,10 +688,10 @@ export default function TrialResultStep(props: TrialResultProps) {
   const isInactiveGroup = userGroupValue !== "ACTIVE";
   const scoreInterpretation =
     unifiedScore >= 60
-      ? { text: isInactiveGroup ? "네이버·글로벌 AI 검색 노출 안정권" : "AI 브리핑 노출 안정권", color: "text-green-700", bg: "bg-green-50 border-green-200" }
+      ? { text: isInactiveGroup ? "네이버·글로벌 AI 검색 노출 안정권" : "AI 브리핑 노출 안정권", color: "text-green-700", bg: "bg-white border-green-200" }
       : unifiedScore >= 40
-        ? { text: isInactiveGroup ? "기반 구축 중 — 플레이스·블로그 보완 필요" : "기반 구축 중 — 콘텐츠 보완 필요", color: "text-amber-700", bg: "bg-amber-50 border-amber-200" }
-        : { text: isInactiveGroup ? "네이버 검색 노출 낮음 — 블로그·플레이스 개선 필요" : "노출 확률 낮음 — 지금 바로 개선 필요", color: "text-amber-700", bg: "bg-amber-50 border-amber-200" };
+        ? { text: isInactiveGroup ? "기반 구축 중 — 플레이스·블로그 보완 필요" : "기반 구축 중 — 콘텐츠 보완 필요", color: "text-amber-700", bg: "bg-white border-amber-200" }
+        : { text: isInactiveGroup ? "네이버 검색 노출 낮음 — 블로그·플레이스 개선 필요" : "노출 확률 낮음 — 지금 바로 개선 필요", color: "text-amber-700", bg: "bg-white border-amber-200" };
 
   const categoryLabel =
     FLAT_CATEGORY_MAP[selectedCategory]?.label ??
@@ -1014,16 +1014,16 @@ export default function TrialResultStep(props: TrialResultProps) {
   const group = userGroupValue;
   const msg = GROUP_MESSAGES[group];
   const bgMap: Record<string, string> = {
-    ACTIVE: "bg-green-50 border-green-200",
-    LIKELY: "bg-blue-50 border-blue-200",
-    INACTIVE: "bg-amber-50 border-amber-200",
-    franchise: "bg-amber-50 border-amber-200",
+    ACTIVE: "bg-white border-green-200",
+    LIKELY: "bg-white border-slate-200",
+    INACTIVE: "bg-white border-amber-200",
+    franchise: "bg-white border-amber-200",
   };
 
   const groupBannerNode = (
     <>
       {(group === "INACTIVE" || group === "franchise") && (
-        <div className="rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3">
+        <div className="rounded-xl border-2 border-amber-400 bg-white px-4 py-3">
           <div className="flex items-center gap-2 mb-2">
             <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0" />
             <p className="text-sm md:text-base font-bold text-amber-900">
@@ -1057,7 +1057,7 @@ export default function TrialResultStep(props: TrialResultProps) {
       )}
 
       {group === "LIKELY" && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <div className="rounded-xl border border-amber-200 bg-white px-4 py-3">
           <p className="text-sm font-semibold text-amber-900 mb-1">
             네이버 AI탭 — 정식 출시
           </p>
@@ -1089,14 +1089,14 @@ export default function TrialResultStep(props: TrialResultProps) {
     <>
       {/* 이전 결과 복원 안내 배너 */}
       {isRestored && (
-        <div className="bg-blue-50 border-b border-blue-200 px-4 py-2">
+        <div className="bg-white border-b border-slate-200 px-4 py-2">
           <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
-            <p className="text-sm text-blue-800">
+            <p className="text-sm text-[#27355c]">
               이전 측정 결과입니다. 이메일로 저장하지 않으면 탭을 닫을 때 사라집니다.
             </p>
             <button
               onClick={onRescan ?? onReset}
-              className="text-sm font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2 transition-colors shrink-0"
+              className="text-sm font-semibold text-[#27355c] hover:text-[#27355c] underline underline-offset-2 transition-colors shrink-0"
             >
               새로 측정하기
             </button>
@@ -1118,7 +1118,7 @@ export default function TrialResultStep(props: TrialResultProps) {
 
         {/* ── 1. 가게 헤더 (업종 배지 인라인 통합) ───────────────── */}
         {form.business_name ? (
-          <div className="rounded-xl bg-white border border-slate-200 px-5 py-4 mb-4 shadow-sm">
+          <div className="rounded-xl bg-white border border-slate-200 border-l-4 border-l-[#8a93a6] px-5 py-4 mb-4 shadow-sm">
             {/* 레이블 */}
             <p className="text-sm font-bold text-slate-500 tracking-widest uppercase mb-3 flex items-center gap-1.5">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-slate-300"></span>
@@ -1142,7 +1142,7 @@ export default function TrialResultStep(props: TrialResultProps) {
                       href={result.place_match.naver_place_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center min-h-[40px] text-sm font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-lg transition-colors whitespace-nowrap"
+                      className="inline-flex items-center min-h-[40px] text-sm font-bold text-[#27355c] bg-white hover:bg-slate-100 px-3 py-1 rounded-lg transition-colors whitespace-nowrap"
                     >
                       네이버 플레이스 →
                     </a>
@@ -1178,6 +1178,54 @@ export default function TrialResultStep(props: TrialResultProps) {
           />
         )}
 
+        <PriorityFixCard
+          items={priorityItems}
+          onMore={() => {
+            trackEvent("trial_priority_more_click", { trial_id: (result as { trial_id?: string }).trial_id });
+            goPlan();
+          }}
+        />
+
+        {/* 시안(R2·R3): 먼저 고칠 것을 위로, 입력 요청은 접어서 아래로 */}
+        {(introFact === undefined || postFact === undefined || !reviewMeasured) && !isNonLocationTrial && (
+          <CollapsibleSection title="더 정확하게 만들기" summary="직접 읽지 못한 항목을 알려 주시면 '먼저 고칠 것'이 달라져요 (선택)">
+        {/* 소개글·소식은 직접 못 본 경우에만 — 사장님이 누른 답으로 "먼저 고칠 것"이 바뀐다 */}
+          {(introFact === undefined || postFact === undefined) && !isNonLocationTrial && (
+            <DiagnosisFixCard
+              hideIntro={introFact !== undefined}
+              hidePost={postFact !== undefined}
+              intro={introAnswer}
+              setIntro={(v) => {
+                setIntroAnswer(v);
+                trackEvent("trial_diag_fix_answer", { field: "intro", value: v, trial_id: (result as { trial_id?: string }).trial_id });
+              }}
+              post={postAnswer}
+              setPost={(v) => {
+                setPostAnswer(v);
+                trackEvent("trial_diag_fix_answer", { field: "post", value: v, trial_id: (result as { trial_id?: string }).trial_id });
+              }}
+            />
+          )}
+
+          {/* 리뷰 수·평점을 못 읽은 경우에만 — 사장님이 알려 주면 "입력하신 값"으로 표시하고 가입 시 이어받는다 */}
+          {!reviewMeasured && !isNonLocationTrial && (
+            <TrialReviewInputCard
+              value={reviewInput}
+              onChange={(v) => {
+                setReviewInput(v);
+                saveTrialReviewInput(v);
+                trackEvent("trial_review_input", {
+                  action: v ? "save" : "clear",
+                  has_count: v?.review_count != null,
+                  has_rating: v?.avg_rating != null,
+                  trial_id: (result as { trial_id?: string }).trial_id,
+                });
+              }}
+            />
+          )}
+          </CollapsibleSection>
+        )}
+
         {/* ── 손님이 가게를 찾는 5개 길 — 어디를 직접 재 봤고 어디가 남았는지 (2026-10-10) ── */}
         <ChannelWaysCard
           isNonLocation={isNonLocationTrial}
@@ -1194,49 +1242,6 @@ export default function TrialResultStep(props: TrialResultProps) {
           chatgptQuery={directChatgptQuery || undefined}
           neighborhood={hasNb ? { name: nbName, freq: nbFreq } : null}
           googleMapShown={!!googlePlaces && (googlePlaces.top.length > 0 || googlePlaces.is_on_google !== null)}
-        />
-
-        {/* 소개글·소식은 직접 못 본 경우에만 — 사장님이 누른 답으로 "먼저 고칠 것"이 바뀐다 */}
-        {(introFact === undefined || postFact === undefined) && !isNonLocationTrial && (
-          <DiagnosisFixCard
-            hideIntro={introFact !== undefined}
-            hidePost={postFact !== undefined}
-            intro={introAnswer}
-            setIntro={(v) => {
-              setIntroAnswer(v);
-              trackEvent("trial_diag_fix_answer", { field: "intro", value: v, trial_id: (result as { trial_id?: string }).trial_id });
-            }}
-            post={postAnswer}
-            setPost={(v) => {
-              setPostAnswer(v);
-              trackEvent("trial_diag_fix_answer", { field: "post", value: v, trial_id: (result as { trial_id?: string }).trial_id });
-            }}
-          />
-        )}
-
-        {/* 리뷰 수·평점을 못 읽은 경우에만 — 사장님이 알려 주면 "입력하신 값"으로 표시하고 가입 시 이어받는다 */}
-        {!reviewMeasured && !isNonLocationTrial && (
-          <TrialReviewInputCard
-            value={reviewInput}
-            onChange={(v) => {
-              setReviewInput(v);
-              saveTrialReviewInput(v);
-              trackEvent("trial_review_input", {
-                action: v ? "save" : "clear",
-                has_count: v?.review_count != null,
-                has_rating: v?.avg_rating != null,
-                trial_id: (result as { trial_id?: string }).trial_id,
-              });
-            }}
-          />
-        )}
-
-        <PriorityFixCard
-          items={priorityItems}
-          onMore={() => {
-            trackEvent("trial_priority_more_click", { trial_id: (result as { trial_id?: string }).trial_id });
-            goPlan();
-          }}
         />
 
         {/* ── 측정 시각 — 저장된 결과를 다시 열어도 언제 잰 값인지 보이게. 값이 없거나 읽을 수 없으면 표시하지 않는다 ── */}
@@ -1510,25 +1515,25 @@ export default function TrialResultStep(props: TrialResultProps) {
             volumes={(result as { keyword_volumes?: Record<string, number> }).keyword_volumes}
           />
           {/* ── 네이버 개선 → AI 노출 인과관계 인사이트 (모바일 숨김 — 스크롤 단축) ── */}
-          <div className="hidden md:block rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 px-4 py-4 mb-4">
-            <p className="text-sm font-bold text-blue-800 mb-3 break-keep">
+          <div className="hidden md:block rounded-xl bg-white border border-slate-200 px-4 py-4 mb-4">
+            <p className="text-sm font-bold text-[#27355c] mb-3 break-keep">
               네이버 개선과 글로벌 AI(ChatGPT·Gemini)는 경로가 다릅니다
             </p>
             <div className="flex flex-col gap-2">
               <div className="flex items-start gap-2.5">
-                <span className="shrink-0 mt-0.5 w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center">1</span>
+                <span className="shrink-0 mt-0.5 w-5 h-5 rounded-full bg-[#27355c] text-white text-xs font-black flex items-center justify-center">1</span>
                 <div>
                   <p className="text-sm font-semibold text-slate-800 break-keep">
                     소개글·키워드 개선
                     {effectiveMissingKws.length > 0 && (
-                      <span className="ml-1 text-blue-700">(예: &lsquo;{effectiveMissingKws[0]}&rsquo; 추가)</span>
+                      <span className="ml-1 text-[#27355c]">(예: &lsquo;{effectiveMissingKws[0]}&rsquo; 추가)</span>
                     )}
                   </p>
                   <p className="text-sm text-slate-500 mt-0.5">즉시 ~ 2~4주 내 네이버에 반영</p>
                 </div>
               </div>
-              <div className="ml-2.5 pl-4 border-l-2 border-blue-200">
-                <p className="text-xs text-blue-600 font-medium">▼ 2~4주</p>
+              <div className="ml-2.5 pl-4 border-l-2 border-slate-200">
+                <p className="text-xs text-[#27355c] font-medium">▼ 2~4주</p>
               </div>
               <div className="flex items-start gap-2.5">
                 <span className="shrink-0 mt-0.5 w-5 h-5 rounded-full bg-green-700 text-white text-xs font-black flex items-center justify-center">2</span>
@@ -1543,7 +1548,7 @@ export default function TrialResultStep(props: TrialResultProps) {
               <div className="flex items-start gap-2.5">
                 <span className="shrink-0 mt-0.5 w-5 h-5 rounded-full bg-purple-600 text-white text-xs font-black flex items-center justify-center">3</span>
                 <div>
-                  <p className="text-sm font-semibold text-purple-800 break-keep">ChatGPT·Gemini는 네이버 밖 정보가 필요합니다</p>
+                  <p className="text-sm font-semibold text-[#27355c] break-keep">ChatGPT·Gemini는 네이버 밖 정보가 필요합니다</p>
                   <p className="text-sm text-slate-500 mt-0.5 break-keep">
                     네이버 블로그·카페·지도는 AI 수집 프로그램 접근을 차단하고 있어, 네이버에만 있는 정보는 잘 반영되지 않습니다. 구글 비즈니스 프로필·자체 사이트·외부 언급을 따로 준비하세요 (반영 기간 보장 아님)
                   </p>
@@ -1671,7 +1676,7 @@ function BriefingCategoryBadge({
 }) {
   if (category === "active") {
     return (
-      <div className="bg-green-50 border border-green-300 rounded-xl px-4 py-2.5 mb-3 flex items-center gap-2">
+      <div className="bg-white border border-green-300 rounded-xl px-4 py-2.5 mb-3 flex items-center gap-2">
         <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0" />
         <p className="text-sm font-semibold text-green-800">
           네이버 AI 브리핑 + AI탭 + ChatGPT·Gemini·Google AI — 5개 AI 서비스 모두 노출 가능 업종입니다
@@ -1681,7 +1686,7 @@ function BriefingCategoryBadge({
   }
   if (category === "likely") {
     return (
-      <div className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 mb-3 flex items-start gap-2">
+      <div className="bg-white border border-amber-300 rounded-xl px-4 py-2.5 mb-3 flex items-start gap-2">
         <Clock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
         <div>
           <p className="text-sm font-bold text-amber-800">
@@ -1695,13 +1700,13 @@ function BriefingCategoryBadge({
     );
   }
   return (
-    <div className="bg-blue-50 border border-blue-300 rounded-xl px-4 py-2.5 mb-3 flex items-start gap-2">
-      <Globe className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+    <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 mb-3 flex items-start gap-2">
+      <Globe className="w-5 h-5 text-[#27355c] shrink-0 mt-0.5" />
       <div>
-        <p className="text-sm font-bold text-blue-800">
+        <p className="text-sm font-bold text-[#27355c]">
           AI탭 + ChatGPT·Gemini·Google AI — 4개 AI 서비스 노출이 가능합니다
         </p>
-        <p className="text-sm text-blue-700 mt-0.5">
+        <p className="text-sm text-[#27355c] mt-0.5">
           '플레이스형' AI 브리핑 대상 업종이 아닙니다 — 블로그·콘텐츠로 '정보형 AI 브리핑' 노출 가능
         </p>
       </div>
@@ -1775,7 +1780,7 @@ function ScoreBreakdownBox({
                       : item.value === undefined
                         ? "text-slate-500"
                         : val >= 65
-                          ? "text-blue-700"
+                          ? "text-[#27355c]"
                           : val >= 40
                             ? "text-amber-700"
                             : "text-red-700"
@@ -1852,7 +1857,7 @@ function NaverBriefingResultCard({
           <span className="text-sm font-semibold text-gray-700">네이버 AI 브리핑 검색 결과</span>
         </div>
         {isLikely && (
-          <span className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">확대 검토 중</span>
+          <span className="text-sm text-amber-700 bg-white border border-amber-200 rounded-full px-2 py-0.5">확대 검토 중</span>
         )}
       </div>
 
@@ -1884,14 +1889,14 @@ function NaverBriefingResultCard({
               {/* CTA */}
               <a
                 href="/pricing"
-                className="flex items-center justify-center gap-1.5 w-full text-center font-semibold text-sm px-4 py-3 rounded-xl text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                className="flex items-center justify-center gap-1.5 w-full text-center font-semibold text-sm px-4 py-3 rounded-xl text-white bg-[#27355c] hover:bg-[#27355c] transition-colors"
               >
                 내 가게 AI 브리핑 노출 확인하기 → Basic 시작 (첫 달 8,950원)
               </a>
             </div>
           ) : (
             /* LIKELY 업종 — 확대 예정 안내 */
-            <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            <div className="bg-white border border-amber-200 rounded-xl px-4 py-3">
               <p className="text-sm font-semibold text-amber-800 mb-1">'플레이스형' AI 브리핑 업종 확대 검토 중</p>
               <p className="text-sm text-amber-700 leading-relaxed">
                 '플레이스형' 네이버 AI 브리핑 공식 대상은 아니지만(확대 검토 중), 블로그·콘텐츠가 갖춰지면 '정보형 AI 브리핑'에 노출될 수 있습니다.
@@ -2033,7 +2038,7 @@ function ChatGPTResultCard({
       {/* 헤더 */}
       <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-100">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full bg-[#10a37f] flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-full bg-[#0b7d62] flex items-center justify-center shrink-0">
             <span className="text-white text-sm font-bold leading-none">G</span>
           </div>
           <span className="text-sm font-semibold text-gray-700">ChatGPT 검색 결과</span>
@@ -2087,7 +2092,7 @@ function ChatGPTResultCard({
 
         {/* 포함된 경우: ChatGPT가 나열한 추천 목록 예 (가게명을 미리 알려 주지 않는 비유도형 질문의 답) */}
         {mentioned && excerpt && (
-          <div className="rounded-lg bg-green-50 border border-green-200 px-3 py-2.5">
+          <div className="rounded-lg bg-white border border-green-200 px-3 py-2.5">
             <p className="text-sm text-slate-800 leading-relaxed break-keep">
               <span className="font-bold">ChatGPT가 나열한 추천 목록 예:</span>{" "}
               {excerpt.length > 150 ? excerpt.slice(0, 150) + "…" : excerpt}
@@ -2185,7 +2190,7 @@ function BriefingBadgeChip({
   }
   if (category === "likely") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-700 bg-amber-50 border border-amber-300 rounded-full px-3 py-1 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-700 bg-white border border-amber-300 rounded-full px-3 py-1 whitespace-nowrap">
         <Clock className="w-3.5 h-3.5 shrink-0" />
         AI 브리핑 확대 예정 업종
       </span>
@@ -2247,15 +2252,15 @@ function StickySignupBanner({
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 bg-blue-600 text-white px-4 pt-4 pb-4 z-50 shadow-2xl"
-      style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+      className="fixed bottom-0 left-0 right-0 bg-white text-slate-900 border-t border-slate-200 px-4 pt-2.5 pb-2.5 md:pt-4 md:pb-4 z-50 shadow-2xl"
+      style={{ paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom))" }}
     >
       <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-sm md:text-base font-semibold leading-snug break-keep">
             가입하면 결제 없이 AI 분석을 1회 더 받아 볼 수 있어요
           </p>
-          <p className="text-sm text-blue-50 mt-0.5 break-keep">
+          <p className="text-sm text-slate-600 mt-0.5 break-keep">
             가입은 무료 · 구독 시 첫 달 {FIRST_MONTH_DISCOUNT_PRICES.basic.toLocaleString()}원 · 7일 이내 첫 측정 전이면 환불 가능
           </p>
         </div>
@@ -2266,14 +2271,14 @@ function StickySignupBanner({
               onSave();
               trackEvent("trial_signup_cta_click", { location: "sticky_banner" });
             }}
-            className="bg-white text-blue-700 font-bold text-sm md:text-base px-5 py-2.5 rounded-xl hover:bg-blue-50 transition-colors whitespace-nowrap shadow-md"
+            className="bg-[#27355c] text-white font-bold text-sm md:text-base px-5 py-2.5 rounded-xl hover:bg-[#1f2b4d] transition-colors whitespace-nowrap shadow-sm"
           >
             회원가입하기
           </Link>
           <button
             onClick={handleDismiss}
             aria-label="배너 닫기"
-            className="text-blue-200 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-blue-500"
+            className="text-slate-500 hover:text-slate-900 transition-colors p-1.5 rounded-lg hover:bg-slate-100"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -2337,9 +2342,9 @@ function SmartPlaceCheckCard({ check, userGroup }: { check: TrialSmartPlaceCheck
         <div className="flex flex-wrap gap-2 mb-4">
           {visitorReviewCount > 0 && (
             <div className={`flex items-center gap-2 rounded-xl px-3 py-2 border ${
-              visitorReviewCount >= 100 ? "bg-emerald-50 border-emerald-200" : "bg-blue-50 border-blue-200"
+              visitorReviewCount >= 100 ? "bg-white border-emerald-200" : "bg-white border-slate-200"
             }`}>
-              <span className={`text-sm font-bold ${visitorReviewCount >= 100 ? "text-emerald-700" : "text-blue-700"}`}>
+              <span className={`text-sm font-bold ${visitorReviewCount >= 100 ? "text-emerald-700" : "text-[#27355c]"}`}>
                 방문자 리뷰 {visitorReviewCount.toLocaleString()}건
               </span>
               {visitorReviewCount >= 100 && (
@@ -2349,7 +2354,7 @@ function SmartPlaceCheckCard({ check, userGroup }: { check: TrialSmartPlaceCheck
           )}
           {avgRating > 0 && (
             <div className={`flex items-center gap-2 rounded-xl px-3 py-2 border ${
-              avgRating >= 4.0 ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200"
+              avgRating >= 4.0 ? "bg-white border-emerald-200" : "bg-white border-amber-200"
             }`}>
               <span className={`text-sm font-bold ${avgRating >= 4.0 ? "text-emerald-700" : "text-amber-700"}`}>
                 별점 {avgRating.toFixed(1)}
@@ -2365,8 +2370,8 @@ function SmartPlaceCheckCard({ check, userGroup }: { check: TrialSmartPlaceCheck
             key={item.key}
             className={`flex items-center justify-between gap-3 rounded-xl px-3 py-3 border ${
               item.checked
-                ? "bg-emerald-50 border-emerald-200"
-                : "bg-amber-50 border-amber-200"
+                ? "bg-white border-emerald-200"
+                : "bg-white border-amber-200"
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -2388,7 +2393,7 @@ function SmartPlaceCheckCard({ check, userGroup }: { check: TrialSmartPlaceCheck
                 href={item.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
+                className="shrink-0 text-sm font-bold text-white bg-[#27355c] hover:bg-[#27355c] px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
               >
                 지금 등록하기 →
               </a>
@@ -2398,7 +2403,7 @@ function SmartPlaceCheckCard({ check, userGroup }: { check: TrialSmartPlaceCheck
       </div>
 
       {allOK ? (
-        <div className="bg-emerald-50 border border-emerald-300 rounded-xl px-4 py-3">
+        <div className="bg-white border border-emerald-300 rounded-xl px-4 py-3">
           <p className="text-sm md:text-base font-bold text-emerald-800 leading-relaxed">
             스마트플레이스 4개 항목 모두 등록 완료
           </p>
@@ -2409,14 +2414,14 @@ function SmartPlaceCheckCard({ check, userGroup }: { check: TrialSmartPlaceCheck
           </p>
         </div>
       ) : (
-        <div className="bg-amber-50 border border-amber-300 rounded-xl px-4 py-3">
+        <div className="bg-white border border-amber-300 rounded-xl px-4 py-3">
           <p className="text-sm md:text-base font-bold text-amber-800 leading-relaxed">
             아래 항목이 누락되어 AI 브리핑 노출에 불리한 상태입니다
           </p>
           <p className="text-sm text-amber-700 mt-1 leading-relaxed">
             {isActive
-              ? "노란색 항목을 등록하면 네이버 AI 브리핑 노출 점수가 올라갑니다."
-              : "노란색 항목을 등록하면 네이버 플레이스 노출이 향상됩니다. ChatGPT·Gemini는 구글 비즈니스 프로필·자체 웹사이트로 별도 개선하세요."}
+              ? "노란색 항목을 등록하면 네이버 AI 브리핑 노출에 도움이 될 수 있습니다."
+              : "노란색 항목을 등록하면 네이버 플레이스 노출에 도움이 될 수 있습니다. ChatGPT·Gemini는 구글 비즈니스 프로필·자체 웹사이트로 별도 개선하세요."}
           </p>
         </div>
       )}
@@ -2430,12 +2435,12 @@ function SmartPlaceCheckCard({ check, userGroup }: { check: TrialSmartPlaceCheck
               <div
                 className={`flex items-center gap-2 rounded-xl px-3 py-2.5 border ${
                   check.has_reservation
-                    ? "bg-blue-50 border-blue-200"
+                    ? "bg-white border-slate-200"
                     : "bg-gray-50 border-gray-200"
                 }`}
               >
                 {check.has_reservation ? (
-                  <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                  <Check className="w-4 h-4 text-[#27355c] shrink-0" />
                 ) : (
                   <Info className="w-4 h-4 text-gray-600 shrink-0" />
                 )}
@@ -2449,7 +2454,7 @@ function SmartPlaceCheckCard({ check, userGroup }: { check: TrialSmartPlaceCheck
                     href={check.action_links.reservation}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="shrink-0 text-sm font-semibold text-blue-600 hover:text-blue-800 whitespace-nowrap transition-colors"
+                    className="shrink-0 text-sm font-semibold text-[#27355c] hover:text-[#27355c] whitespace-nowrap transition-colors"
                   >
                     설정하기 →
                   </a>
@@ -2460,13 +2465,13 @@ function SmartPlaceCheckCard({ check, userGroup }: { check: TrialSmartPlaceCheck
               <div
                 className={`flex items-center gap-2 rounded-xl px-3 py-2.5 border ${
                   (check.photo_count ?? 0) >= 10
-                    ? "bg-blue-50 border-blue-200"
-                    : "bg-amber-50 border-amber-200"
+                    ? "bg-white border-slate-200"
+                    : "bg-white border-amber-200"
                 }`}
               >
                 <Info
                   className={`w-4 h-4 shrink-0 ${
-                    (check.photo_count ?? 0) >= 10 ? "text-blue-600" : "text-amber-700"
+                    (check.photo_count ?? 0) >= 10 ? "text-[#27355c]" : "text-amber-700"
                   }`}
                 />
                 <span className="text-sm text-gray-700 break-keep">

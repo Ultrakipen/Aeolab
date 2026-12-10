@@ -49,7 +49,7 @@ interface Props {
 
 function ResultBadge({ ok }: { ok: boolean }) {
   return ok ? (
-    <span className="inline-flex items-center gap-1 text-sm font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+    <span className="inline-flex items-center gap-1 text-sm font-bold text-emerald-700 bg-slate-100 px-2.5 py-0.5 rounded-full">
       <Check className="w-4 h-4" /> 노출됨
     </span>
   ) : (
@@ -193,7 +193,7 @@ export default function FactEvidenceSection({
                   </p>
                 </div>
                 <p className="text-sm text-gray-600 leading-relaxed">
-                  ChatGPT는 미국 데이터(Google 비즈니스·해외 사이트)를 주로 봅니다. Google 비즈니스 프로필 등록만으로 노출 가능성이 크게 높아집니다.
+                  ChatGPT는 미국 데이터(Google 비즈니스·해외 사이트)를 주로 봅니다. Google 비즈니스 프로필 등록은 노출 가능성을 높이는 데 도움이 될 수 있습니다.
                 </p>
               </>
             ) : null}
@@ -244,7 +244,7 @@ export default function FactEvidenceSection({
               {exposureFreq! === 0
                 ? " AI가 내 가게를 모르고 있습니다."
                 : exposureFreq! < totalSamples / 2
-                ? " 노출이 불안정합니다 — 키워드와 FAQ를 보강하면 빈도가 올라갑니다."
+                ? " 노출이 불안정합니다 — 키워드와 FAQ를 보강하면 빈도에 도움이 될 수 있습니다."
                 : " 안정적으로 노출되고 있습니다."}
             </p>
             {/* Gemini 미노출 시 측정 증거 — 신뢰도 향상 */}
@@ -262,8 +262,8 @@ export default function FactEvidenceSection({
               ?.filter((q) => q.mentioned && q.excerpt)
               .slice(0, 2)
               .map((q, i) => (
-                <div key={i} className="mt-2 bg-white border border-blue-200 rounded-lg px-3 py-2">
-                  <p className="text-sm text-blue-600 font-semibold mb-0.5 truncate">
+                <div key={i} className="mt-2 bg-white border border-slate-200 rounded-lg px-3 py-2">
+                  <p className="text-sm text-[#27355c] font-semibold mb-0.5 truncate">
                     질문: &ldquo;{q.query}&rdquo;
                   </p>
                   <p className="text-sm text-gray-700 leading-relaxed italic break-words">

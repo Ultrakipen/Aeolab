@@ -7,6 +7,7 @@ V1 수기 검증(ChatGPT 웹 검색을 켠 화면 vs 우리 기억 모드)에서
 문구를 새로 쓸 때: 측정 결과를 '정상'·'일반적'이라 하지 말고, 근거 없는 평균 수치(예: '평균 언급률 1~3%')도 넣지 않는다.
 """
 import pathlib
+import re
 
 import pytest
 
@@ -59,6 +60,7 @@ FORBIDDEN = [
     ("낮음 (일반적)", "낮은 노출을 일반적이라 단정(DualTrackCard 글로벌 라벨, 11-08 정정)"),
     ("광고비의 30%를 AI 노출로 대체", "근거 없는 광고비 대체 가정(11-08 계산기 정정)"),
     ("광고 끊으면 사라집니다","AI 브리핑에도 광고가 도입돼 'AI 검색은 광고와 무관'으로 읽히는 전제 문구"),
+    ("지금 개선하면 AI 검색 노출이 올라갑니다", "개선하면 노출이 오른다는 결과 단정(12-10 DailyMissionCard 정정 — '먼저 손보면 도움이 될 만한 항목' 같은 가능성 표현으로)"),
 ]
 
 
@@ -77,6 +79,55 @@ def find_violations(root: pathlib.Path):
                     line = next(i for i, ln in enumerate(text.splitlines(), 1) if phrase in ln)
                     found.append(f"{p.relative_to(root).as_posix()}:{line} '{phrase}' ({reason})")
     return found
+
+
+# ── 결과 단정형 효과 문구 (2026-12-10) ─────────────────────────────────────────────
+# "…하면 노출이 올라갑니다/늘어납니다" 같이 사업장마다 달라질 일을 확정처럼 말하는 문장.
+# 프로젝트 지침이 허용한 완화형("가능성이 높아집니다", "…에 도움이 될 수 있습니다")은 통과시킨다.
+CERTAIN_EFFECT = re.compile(
+    r"(노출|순위|우선순위|랭킹|매칭률?|인용|최신성|신선도|클릭|빈도)[^\n.]{0,12}"
+    r"(올라갑니다|오릅니다|높아집니다|늘어납니다|향상됩니다|좋아집니다|상승합니다|좋아져요|올라가요|늘어나요)"
+)
+HEDGE_WORDS = ("가능성", "확률", "기회", "정확도", "비중", "신뢰도")
+
+
+def find_certain_effect(root: pathlib.Path):
+    found = []
+    for d in SCAN_DIRS:
+        base = root / d
+        if not base.exists():
+            continue
+        for p in base.rglob("*"):
+            if p.suffix not in (".ts", ".tsx") or any(part in p.parts for part in SKIP_PARTS):
+                continue
+            for i, ln in enumerate(p.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+                for m in CERTAIN_EFFECT.finditer(ln):
+                    if any(h in m.group(0) for h in HEDGE_WORDS):
+                        continue
+                    found.append(f"{p.relative_to(root).as_posix()}:{i} '{m.group(0)}'")
+    return found
+
+
+def test_certain_effect_checker_catches_and_allows(tmp_path):
+    """변이 확인 — 단정형은 잡고, 완화형·측정 정확도 문장은 통과시킨다."""
+    comp = tmp_path / "components"
+    comp.mkdir()
+    (comp / "Bad.tsx").write_text("<p>소식을 올리면 AI 검색 노출이 올라갑니다</p>\n<p>정보를 채우면 순위가 오릅니다</p>", encoding="utf-8")
+    (comp / "Good.tsx").write_text(
+        "<p>소식을 올리면 AI 검색 노출에 도움이 될 수 있습니다</p>\n"
+        "<p>채울수록 노출 가능성이 높아집니다</p>\n"
+        "<p>선택하면 진단 점수가 정확해집니다</p>",
+        encoding="utf-8",
+    )
+    got = find_certain_effect(tmp_path)
+    assert len(got) == 2 and all("Bad.tsx" in g for g in got)
+
+
+def test_frontend_has_no_certain_effect_claims():
+    if not FRONTEND.exists():
+        pytest.skip("frontend 폴더가 없는 환경")
+    bad = find_certain_effect(FRONTEND)
+    assert not bad, "개선 결과를 확정하는 문구가 있다('…에 도움이 될 수 있습니다'·'…가능성이 높아집니다'로):\n" + "\n".join(bad)
 
 
 def test_checker_catches_a_forbidden_phrase(tmp_path):

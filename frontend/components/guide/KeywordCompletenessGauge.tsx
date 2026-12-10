@@ -151,7 +151,7 @@ function KeywordCompletenessContent({ businessId, authToken }: { businessId: str
           {data.overall_pct < 40
             ? '업종 표준 키워드 대비 커버리지가 낮습니다'
             : data.overall_pct < 70
-            ? '주요 키워드를 추가하면 검색 노출이 늘어납니다'
+            ? '주요 키워드를 추가하면 검색 노출에 도움이 될 수 있습니다'
             : '업종 핵심 키워드를 잘 커버하고 있습니다'}
         </p>
       </div>

@@ -47,7 +47,7 @@ export default function SubscriptionValueCompare({ isLoggedIn, onSave }: Subscri
         <div className="bg-white rounded-xl border-2 border-red-200 p-4 md:p-5">
           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
             <p className="text-base md:text-lg font-bold text-gray-700">지금 받은 결과</p>
-            <span className="text-sm font-bold text-red-700 bg-red-100 border border-red-200 px-2.5 py-1 rounded-full">
+            <span className="text-sm font-bold text-red-700 bg-slate-100 border border-red-200 px-2.5 py-1 rounded-full">
               체험 = 1회
             </span>
           </div>
@@ -76,7 +76,7 @@ export default function SubscriptionValueCompare({ isLoggedIn, onSave }: Subscri
           </div>
           <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
             <p className="text-base md:text-lg font-bold text-gray-900">구독하면 매주</p>
-            <span className="text-sm font-bold text-emerald-700 bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full">
+            <span className="text-sm font-bold text-emerald-700 bg-slate-100 border border-emerald-200 px-2.5 py-1 rounded-full">
               자동 추적
             </span>
           </div>
@@ -102,7 +102,7 @@ export default function SubscriptionValueCompare({ isLoggedIn, onSave }: Subscri
             onSave();
             trackEvent("trial_signup_cta_click", { location: "subscription_value_compare" });
           }}
-          className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-center font-black text-lg md:text-xl py-4 md:py-5 rounded-2xl transition-colors shadow-lg"
+          className="block w-full bg-[#27355c] hover:bg-[#27355c] text-white text-center font-black text-lg md:text-xl py-4 md:py-5 rounded-2xl transition-colors shadow-lg"
         >
           매주 자동 추적 시작 — 첫 달 <span className="text-emerald-300">{FIRST_MONTH_DISCOUNT_PRICES.basic.toLocaleString()}원</span>
           <span className="block text-sm font-medium text-blue-200 mt-1">
@@ -118,7 +118,7 @@ export default function SubscriptionValueCompare({ isLoggedIn, onSave }: Subscri
       {isLoggedIn && (
         <Link
           href="/dashboard"
-          className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-center font-black text-lg md:text-xl py-4 md:py-5 rounded-2xl transition-colors shadow-lg"
+          className="block w-full bg-[#27355c] hover:bg-[#27355c] text-white text-center font-black text-lg md:text-xl py-4 md:py-5 rounded-2xl transition-colors shadow-lg"
         >
           내 대시보드로 이동
         </Link>

@@ -85,15 +85,15 @@ const GENERIC_WEAK_REASON: Record<string, (ctx: BorrowCtx) => string> = {
   "소개글·블로그 정리 상태": () =>
     "스마트플레이스 소개글에 키워드가 부족하고 블로그 포스트가 없어 AI가 참고할 정보가 충분하지 않습니다.",
   "온라인 언급 수": ({ bizName }) =>
-    `블로그·카페에서 ${bizName} 언급이 부족해 AI가 신뢰도를 낮게 평가합니다. 후기가 쌓일수록 AI 추천 빈도가 높아집니다.`,
+    `블로그·카페에서 ${bizName} 언급이 부족해 AI가 신뢰도를 낮게 평가합니다. 후기가 쌓일수록 AI 추천 빈도에 도움이 될 수 있습니다.`,
   "최근 활동": () =>
     "최근 3개월간 새 리뷰나 게시물이 없어 AI가 현재 운영 중인지 불확실하게 인식합니다.",
 };
 const GENERIC_WEAK_IMPACT: Record<string, (ctx: BorrowCtx) => string> = {
   "AI가 내 가게를 말해주는 정도": ({ categoryLabel }) => `소개글에 Q&A 3~5개를 추가하면 AI 추천 후보 진입 가능성이 높아집니다 — 경쟁 ${categoryLabel} 중 선점 기회`,
-  "리뷰 평판": () => "영수증 리뷰(방문 인증)가 쌓이면 AI가 실제 방문 경험이 있는 가게로 인식해 신뢰도 점수가 개선됩니다",
+  "리뷰 평판": () => "영수증 리뷰(방문 인증)가 쌓이면 AI가 실제 방문 경험이 있는 가게로 인식해 신뢰도에 도움이 될 수 있습니다",
   "소개글·블로그 정리 상태": () => "스마트플레이스 소개글 보완 + 블로그 포스트 1건으로 이 항목 개선 시작 가능",
-  "온라인 언급 수": () => "후기가 쌓일수록 AI가 신뢰할 수 있는 정보로 인식해 추천 빈도가 높아집니다",
+  "온라인 언급 수": () => "후기가 쌓일수록 AI가 신뢰할 수 있는 정보로 인식해 추천 빈도에 도움이 될 수 있습니다",
   "최근 활동": () => "스마트플레이스 '소식' 탭 업데이트만으로 이 항목 즉시 개선 시작 가능",
 };
 const GENERIC_BREAKDOWN_WHAT: Record<string, (ctx: BorrowCtx) => string> = {
@@ -451,7 +451,7 @@ function getMock(category: string, region: string) {
       totalScore: 58, grade: "C", naverChannelScore: 44,
       weakItem: { label: "온라인 언급 수", score: 38, icon: "megaphone",
         reason: "블로그·카페에서 학원 후기가 부족해 AI가 신뢰도를 낮게 평가합니다. 학부모 후기가 핵심입니다.",
-        impact: "학부모 후기가 쌓일수록 AI가 학원 정보를 신뢰할 수 있는 정보로 인식해 안내 빈도가 높아집니다" },
+        impact: "학부모 후기가 쌓일수록 AI가 학원 정보를 신뢰할 수 있는 정보로 인식해 안내 빈도에 도움이 될 수 있습니다" },
       breakdown: {
         exposure_freq:     { label: "AI가 내 가게를 말해주는 정도", icon: "search",    score: 55, what: "학부모가 AI에 '영어학원 추천해줘' 라고 물어봤을 때 내 학원이 답변에 나오는 빈도입니다.", stateMsg: "이번 측정에서 AI가 내 학원을 언급했습니다.", isLow: false },
         review_quality:    { label: "리뷰 평판",                   icon: "star",      score: 63, what: "네이버·카카오맵에 등록된 학부모 리뷰 수와 평점입니다.", stateMsg: "평점이 양호하지만 후기 수가 더 필요합니다.", isLow: false },
@@ -489,7 +489,7 @@ function getMock(category: string, region: string) {
       totalScore: 64, grade: "C", naverChannelScore: 52,
       weakItem: { label: "리뷰 평판", score: 42, icon: "star",
         reason: "리뷰 수가 경쟁 한의원 대비 적고 영수증 리뷰(방문 인증)가 없어 AI 신뢰도 점수가 낮습니다.",
-        impact: "영수증 리뷰(방문 인증)가 쌓이면 AI가 실제 방문 경험이 있는 가게로 인식해 신뢰도 점수가 개선됩니다" },
+        impact: "영수증 리뷰(방문 인증)가 쌓이면 AI가 실제 방문 경험이 있는 가게로 인식해 신뢰도에 도움이 될 수 있습니다" },
       breakdown: {
         exposure_freq:     { label: "AI가 내 가게를 말해주는 정도", icon: "search",    score: 62, what: "환자가 AI에 '한의원 추천해줘' 라고 물어봤을 때 내 병원이 답변에 나오는 빈도입니다.", stateMsg: "이번 측정에서 AI가 내 한의원을 언급했습니다.", isLow: false },
         review_quality:    { label: "리뷰 평판",                   icon: "star",      score: 42, what: "네이버·카카오맵에 등록된 리뷰 수와 영수증 리뷰 비율입니다.", stateMsg: "리뷰 수가 적고 영수증 리뷰(방문 인증)가 없어 AI 신뢰도가 낮습니다.", isLow: true },

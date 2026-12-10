@@ -324,7 +324,7 @@ export default function SchemaPageContent({ userId, prefill }: { userId: string;
             <strong className="inline-flex items-center gap-1"><ClipboardList className="w-4 h-4" aria-hidden="true" /> 이미 스마트플레이스·블로그를 운영 중이라면</strong> — 가게 이름·메뉴를 입력하면 AI가 소개글 초안을 만들고, 업종 핵심 키워드 포함 여부를 점수로 확인해 드립니다. 현재 소개글과 비교해 부족한 키워드만 추가하세요.
           </div>
           <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-600">
-            홈페이지가 있다면 <strong>홈페이지 AI 연결 탭</strong>에서 AI 인식 코드를 추가하면 구글 AI Overview·Rich Results 노출이 높아집니다. ChatGPT는 AI 인식 코드의 직접 효과가 제한적입니다.
+            홈페이지가 있다면 <strong>홈페이지 AI 연결 탭</strong>에서 AI 인식 코드를 추가하면 구글 AI Overview·Rich Results 노출에 도움이 될 수 있습니다. ChatGPT는 AI 인식 코드의 직접 효과가 제한적입니다.
           </div>
         </div>
       </div>

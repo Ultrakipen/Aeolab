@@ -166,7 +166,7 @@ export default function BlogStrategyGuidePage() {
             },
             {
               title: "AI탭 블로그·SNS 후기 풍부도",
-              desc: "AI탭은 블로그·SNS 후기가 풍부한 플레이스를 우선 노출합니다. 블로그 후기가 많을수록 노출 우선순위가 높아집니다.",
+              desc: "AI탭은 블로그·SNS 후기가 풍부한 플레이스를 우선 노출합니다. 블로그 후기가 많을수록 노출 우선순위에 도움이 될 수 있습니다.",
             },
             {
               title: "ChatGPT·Gemini 학습 소스",

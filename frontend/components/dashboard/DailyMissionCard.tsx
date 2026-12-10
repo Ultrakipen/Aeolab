@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { AlertCircle, ArrowRight, ChevronRight, CheckCircle2, Bell } from 'lucide-react'
 import ActionResultCard, { type ActionCompletion } from '@/components/dashboard/ActionResultCard'
 import type { CompetitorChange } from '@/lib/api'
+import { scrollToSection } from '@/components/dashboard/DashboardHeroCard'
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
 
@@ -12,6 +13,8 @@ const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
 const DIMENSION_MESSAGES: Record<string, {
   reason: string
   action: string
+  /** 반영까지 걸리는 기간 안내(참고값) — '참고' 박스에 행동 문장 대신 이것만 덧붙인다 */
+  period?: string
   link: string
   linkLabel: string
 }> = {
@@ -42,6 +45,7 @@ const DIMENSION_MESSAGES: Record<string, {
   multi_ai_exposure: {
     reason: 'ChatGPT·Gemini AI 검색에서 내 가게 노출이 낮습니다',
     action: 'Google 비즈니스 프로필 무료 등록이 첫 단계입니다. Gemini는 2~4주, ChatGPT는 수개월~1년 소요됩니다.',
+    period: 'Gemini는 2~4주, ChatGPT는 수개월~1년 정도 걸릴 수 있어요. 기간은 약속할 수 없습니다.',
     link: '/guide',
     linkLabel: '개선 가이드 보기',
   },
@@ -103,6 +107,8 @@ interface Props {
   topMissingKeyword: string | null
   /** INACTIVE 업종 — 글로벌 채널 차원을 오늘 미션에서 후순위로 */
   deprioritizeGlobal?: boolean
+  /** 소개글·톡톡 메뉴 초안 도구를 쓸 수 있는 플랜인지 — 무료는 구역이 잠겨 있어 진입 줄을 그리지 않는다 */
+  contentToolsAvailable?: boolean
 }
 
 export default function DailyMissionCard({
@@ -113,6 +119,7 @@ export default function DailyMissionCard({
   actionCopyText,
   topMissingKeyword,
   deprioritizeGlobal = false,
+  contentToolsAvailable = false,
 }: Props) {
   // ── TopPriority 상태 ──
   const [topDimension, setTopDimension] = useState<Dimension | null>(null)
@@ -126,6 +133,12 @@ export default function DailyMissionCard({
   const [actions, setActions] = useState<ActionCompletion[]>([])
   const [changes, setChanges] = useState<CompetitorChange[]>([])
   const [actionsLoaded, setActionsLoaded] = useState(false)
+
+  // 콘텐츠 생성 도구(소개글·톡톡 메뉴 초안)는 접힌 구역 안에 있어 첫 화면에서 눈에 띄지 않는다 — 구역이 있을 때만 진입점을 보여 준다.
+  const [hasContentSection, setHasContentSection] = useState(false)
+  useEffect(() => {
+    setHasContentSection(!!document.getElementById('section-content'))
+  }, [])
 
   // TopPriority 로직
   useEffect(() => {
@@ -240,67 +253,64 @@ export default function DailyMissionCard({
   const hasTasks = todayTasks.length > 0
   const hasBottomSection = hasTasks || actionCopyText != null
 
+  // 경쟁 대비 부족 영역(gap 엔진)은 '무엇을 할지'가 아니라 '어디가 비어 있는지'만 알려 준다.
+  // 오늘 할 일(guide·점수 항목 엔진)과 출처가 달라 행동 문장(action)까지 함께 보이면 1순위가 둘로 읽혔다.
+  const reasonBlock = dismissed ? null : topLoading ? (
+    <div className="rounded-xl bg-amber-50 p-4 mb-4 animate-pulse">
+      <div className="h-4 bg-amber-200 rounded w-1/3 mb-2" />
+      <div className="h-5 bg-amber-200 rounded w-2/3" />
+    </div>
+  ) : msg ? (
+    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 mb-4">
+      <div className="flex items-start gap-3">
+        <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold text-amber-900 mb-0.5">참고 · 개선 여지가 큰 영역</p>
+          <p className="text-base font-semibold text-amber-800 mb-2">{msg.reason}</p>
+          {'period' in msg && msg.period && (
+            <p className="text-sm text-amber-700 mb-2">{msg.period}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={msg.link}
+              className="inline-flex items-center gap-1.5 bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+            >
+              {msg.linkLabel}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <button
+              onClick={handleDismiss}
+              className="text-sm text-amber-700 underline hover:text-amber-800"
+            >
+              오늘 하루 숨기기
+            </button>
+          </div>
+        </div>
+        {improvablePoints != null && (
+          <div className="shrink-0 text-right">
+            <p className="text-sm text-amber-700">개선 여지</p>
+            <p className={`text-base font-bold leading-tight mt-0.5 px-2 py-1 rounded-full ${
+              improvablePoints >= 10
+                ? "bg-red-100 text-red-700"
+                : improvablePoints >= 5
+                ? "bg-amber-100 text-amber-700"
+                : "bg-yellow-100 text-yellow-700"
+            }`}>
+              {improvablePoints >= 10 ? "높음" : improvablePoints >= 5 ? "중간" : "있음"}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  ) : null
+
   if (!hasReasonSection && !hasBottomSection) return null
 
   return (
     <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
 
-      {/* ── 상단: 이유 영역 (amber 배경) ── */}
-      {!dismissed && (
-        topLoading ? (
-          <div className="bg-amber-50 p-4 animate-pulse">
-            <div className="h-4 bg-amber-200 rounded w-1/3 mb-2" />
-            <div className="h-5 bg-amber-200 rounded w-2/3" />
-          </div>
-        ) : msg ? (
-          <div className="bg-amber-50 p-4 md:p-5">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-amber-900 mb-0.5">
-                  지금 개선하면 AI 검색 노출이 올라갑니다
-                </p>
-                <p className="text-base font-semibold text-amber-800 mb-1">{msg.reason}</p>
-                <p className="text-sm text-amber-700 mb-3">{msg.action}</p>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link
-                    href={msg.link}
-                    className="inline-flex items-center gap-1.5 bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
-                  >
-                    {msg.linkLabel}
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <button
-                    onClick={handleDismiss}
-                    className="text-sm text-amber-700 underline hover:text-amber-800"
-                  >
-                    오늘 하루 숨기기
-                  </button>
-                </div>
-              </div>
-              {improvablePoints != null && (
-                <div className="shrink-0 text-right">
-                  <p className="text-sm text-amber-700">개선 여지</p>
-                  <p className={`text-base font-bold leading-tight mt-0.5 px-2 py-1 rounded-full ${
-                    improvablePoints >= 10
-                      ? "bg-red-100 text-red-700"
-                      : improvablePoints >= 5
-                      ? "bg-amber-100 text-amber-700"
-                      : "bg-yellow-100 text-yellow-700"
-                  }`}>
-                    {improvablePoints >= 10 ? "높음" : improvablePoints >= 5 ? "중간" : "있음"}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        ) : null
-      )}
-
-      {/* 구분선 (이유+할일 둘 다 있을 때) */}
-      {!dismissed && msg && hasBottomSection && (
-        <div className="border-t border-gray-100" />
-      )}
+      {/* 할 일이 없을 때만 맨 위에 둔다 — 할 일이 있으면 아래 목록 다음에 '참고'로 표시(두 박스가 서로 다른 행동을 지시하던 문제, 2026-12-10) */}
+      {!hasTasks && reasonBlock && <div className="p-4 md:p-5 pb-0">{reasonBlock}</div>}
 
       {/* ── 중하단: 할 일 + ActionComplete ── */}
       {hasBottomSection && (
@@ -327,7 +337,10 @@ export default function DailyMissionCard({
                       {idx + 1}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5">
+                      <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                        {idx === 0 && (
+                          <span className="text-sm font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">오늘 먼저</span>
+                        )}
                         <span className="text-sm font-bold text-gray-700">{task.title}</span>
                         <span className="text-sm text-gray-600">({task.time})</span>
                       </div>
@@ -337,7 +350,23 @@ export default function DailyMissionCard({
                   </Link>
                 ))}
               </div>
+              {reasonBlock}
             </>
+          )}
+
+          {/* 소개글·톡톡 메뉴 초안 — 접힌 '콘텐츠 생성 도구' 구역을 열어 준다 */}
+          {hasContentSection && contentToolsAvailable && (
+            <button
+              type="button"
+              onClick={() => scrollToSection('section-content')}
+              className="w-full text-left flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 hover:bg-gray-50 mb-4 transition-colors"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-gray-800">소개글·톡톡 메뉴 초안 열기</p>
+                <p className="text-sm text-gray-600 mt-0.5">직접 확인한 내용으로 빈칸을 채워 복사해 쓰세요</p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-600 shrink-0" />
+            </button>
           )}
 
           {/* 경쟁사 변화 알림 */}

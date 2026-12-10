@@ -38,7 +38,7 @@ interface DashboardHeroCardProps {
 }
 
 /** 닫힌 CollapseSectionWrapper를 열고 하위 서브섹션으로 이동 — ScanResultNavBar.scrollTo와 동일 패턴 */
-function scrollToSection(id: string, subId?: string) {
+export function scrollToSection(id: string, subId?: string) {
   const el = document.getElementById(id);
   if (!el) return;
   const toggleBtn = el.querySelector<HTMLButtonElement>("button[aria-expanded]");
@@ -109,6 +109,8 @@ export default function DashboardHeroCard({
   // 14일 이상 지난 측정의 "미노출"은 지금도 그렇다는 뜻이 아니다 — 단정 대신 마지막 확인일과 재측정 안내로 말한다(2026-10-31).
   // 직전 성공 결과를 날짜와 함께 보여 주는 경우(useLast)는 이미 날짜로 말하므로 제외한다.
   const staleNegative = !useLast && scanAgeDays >= 14;
+  // 경쟁 순위("N곳 중 M위")도 같은 기준 — 그 스캔 시점의 값이라 14일이 넘으면 제목처럼 크게 말하지 않고 기준일을 붙인다(2026-12-10).
+  const rankIsStale = scanAgeDays >= 14;
   const staleNegativeCard = {
     icon: "?", iconClass: "bg-gray-200 text-gray-600",
     status: `${scanMd ?? "이전"} 확인`, statusClass: "text-gray-700",
@@ -202,8 +204,8 @@ export default function DashboardHeroCard({
   const rankCard =
     myRankInList && totalCompetitors && totalCompetitors > 1
       ? myRankInList === 1
-        ? { icon: "1", iconClass: "bg-emerald-700 text-white", status: "동네 1위",  statusClass: "text-emerald-700", detail: `경쟁 ${totalCompetitors}곳 중 1위` }
-        : { icon: String(myRankInList), iconClass: "bg-amber-700 text-white", status: `${myRankInList}위`, statusClass: "text-amber-700", detail: `경쟁 ${totalCompetitors}곳 중 ${myRankInList}위` }
+        ? { icon: "1", iconClass: "bg-emerald-700 text-white", status: "동네 1위",  statusClass: "text-emerald-700", detail: `경쟁 ${totalCompetitors}곳 중 1위${rankIsStale && scanMd ? ` · ${scanMd} 기준` : ""}` }
+        : { icon: String(myRankInList), iconClass: "bg-amber-700 text-white", status: `${myRankInList}위`, statusClass: "text-amber-700", detail: `경쟁 ${totalCompetitors}곳 중 ${myRankInList}위${rankIsStale && scanMd ? ` · ${scanMd} 기준` : ""}` }
       : { icon: "–", iconClass: "bg-gray-200 text-gray-600", status: "비교 준비 중", statusClass: "text-gray-600", detail: "경쟁사 등록 후 표시" };
 
   const ANCHOR_MAP: Record<string, string> = {
@@ -250,7 +252,11 @@ export default function DashboardHeroCard({
               </p>
             )}
             {evidenceText && (
-              <p className="text-sm font-bold text-gray-800 mt-1 break-keep">{evidenceText}</p>
+              rankIsStale ? (
+                <p className="text-sm text-gray-700 mt-1 break-keep">{scanMd ? `${scanMd} 기준 · ` : "이전 측정 기준 · "}{evidenceText}</p>
+              ) : (
+                <p className="text-sm font-bold text-gray-800 mt-1 break-keep">{evidenceText}</p>
+              )
             )}
             {(lastScannedLabel || staleRescan) && (
               <p className="text-sm text-gray-700 mt-1 flex items-center gap-1.5 flex-wrap">

@@ -623,7 +623,7 @@ export function CompetitorPlaceCard({
           />
           <CompletenessItem
             label="최근 소식·이벤트 게시"
-            tip="경쟁사가 소식을 올리고 있습니다. 주 1회 소식을 게시하면 AI 검색 최신성 점수가 올라갑니다."
+            tip="경쟁사가 소식을 올리고 있습니다. 주 1회 소식을 게시하면 AI 검색 최신성에 도움이 될 수 있습니다."
             hasComp={competitor.place_has_recent_post ?? false}
           />
           <CompletenessItem

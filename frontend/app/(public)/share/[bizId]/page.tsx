@@ -53,7 +53,7 @@ function getStage(score: number): { label: string; tagBg: string; bar: string; b
     bar: "bg-amber-400",
     bg: "bg-amber-50",
     borderColor: "border-amber-200",
-    message: "핵심 항목 몇 가지를 보완하면 AI 검색 노출이 빠르게 늘어납니다.",
+    message: "핵심 항목 몇 가지를 보완하면 AI 검색 노출에 도움이 될 수 있습니다.",
   };
   return {
     label: STAGE_NAME.survival,

@@ -551,7 +551,7 @@ export default function AiTabPreviewCard({ bizId, subscriptionPlan, category, bl
                     아직 AI탭에 소개되지 않은 서비스
                   </p>
                   <p className="text-sm text-orange-700 mb-2 leading-snug break-keep">
-                    아래 항목을 <strong>네이버 스마트플레이스 → 소개글</strong>에 자연스러운 문장으로 추가하면 AI탭 노출이 늘어납니다.
+                    아래 항목을 <strong>네이버 스마트플레이스 → 소개글</strong>에 자연스러운 문장으로 추가하면 AI탭 노출에 도움이 될 수 있습니다.
                   </p>
                   <div className="flex flex-wrap gap-1.5 mb-3">
                     {data.missing_contexts.map((ctx, i) => (

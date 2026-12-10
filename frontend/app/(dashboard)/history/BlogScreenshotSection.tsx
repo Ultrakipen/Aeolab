@@ -530,7 +530,7 @@ export default function BlogScreenshotSection({
               키워드별 블로그 노출 순위
             </h2>
             <p className="text-sm text-gray-600 mt-0.5">
-              측정 결과로 스마트플레이스·블로그를 개선하면 이 순위가 올라갑니다. 현재 키워드별 노출 순위를 확인하고 변화를 추적하세요.
+              측정 결과로 스마트플레이스·블로그를 개선하면 이 순위를 올리는 데 도움이 될 수 있습니다. 현재 키워드별 노출 순위를 확인하고 변화를 추적하세요.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">

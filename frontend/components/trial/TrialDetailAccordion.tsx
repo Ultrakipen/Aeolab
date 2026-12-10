@@ -207,9 +207,9 @@ export default function TrialDetailAccordion({
             icon={<MapPin className="w-5 h-5 text-white" />}
             title="네이버 현황"
             subtitle={userGroup === "LIKELY" ? "스마트플레이스 · 경쟁 순위 · 블로그" : "스마트플레이스 · AI 브리핑 · 경쟁 순위 · 블로그"}
-            bgColor="bg-blue-600"
+            bgColor="bg-[#27355c]"
             textColor="text-white"
-            borderColor="border-blue-700"
+            borderColor="border-[#27355c]"
           />
           <div className="space-y-3">
             <NaverTrackCard
@@ -248,9 +248,9 @@ export default function TrialDetailAccordion({
           icon={<Bot className="w-5 h-5 text-white" />}
           title="글로벌 AI 현황"
           subtitle="ChatGPT · Gemini · Google AI 노출 현황 및 개선"
-          bgColor="bg-blue-600"
+          bgColor="bg-[#27355c]"
           textColor="text-white"
-          borderColor="border-blue-700"
+          borderColor="border-[#27355c]"
         />
         <div className="space-y-3">
           <GlobalAiActionCard
@@ -376,7 +376,7 @@ export default function TrialDetailAccordion({
                     globalChannelScore >= 70
                       ? "text-green-700"
                       : globalChannelScore >= 40
-                        ? "text-blue-600"
+                        ? "text-[#27355c]"
                         : "text-red-400"
                   }`}
                 >

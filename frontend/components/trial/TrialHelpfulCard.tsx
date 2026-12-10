@@ -42,7 +42,7 @@ export default function TrialHelpfulCard({ onAnswer }: { onAnswer: (answer: Tria
                   setPicked(c.value);
                   onAnswer(c.value);
                 }}
-                className="min-h-[44px] rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-sm md:text-base font-bold text-slate-800 hover:border-blue-600 hover:bg-blue-50"
+                className="min-h-[44px] rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-sm md:text-base font-bold text-slate-800 hover:border-[#27355c] hover:bg-white"
               >
                 {c.label}
               </button>

@@ -73,7 +73,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
           ? "bg-emerald-700 text-white"
           : copyFailed
           ? "bg-amber-700 text-white"
-          : "bg-blue-600 hover:bg-blue-700 text-white"
+          : "bg-[#27355c] hover:bg-[#27355c] text-white"
       }`}
     >
       {copied ? <><Check className="w-4 h-4" aria-hidden="true" /> 복사됐습니다!</> : copyFailed ? "직접 선택 후 복사하세요" : label}
@@ -355,7 +355,7 @@ export default function AIProblemDiagnosis({
       : track1Score >= 60
       ? isActive
         ? "네이버 AI 브리핑 기반은 잘 갖춰져 있습니다. 글로벌 AI 노출을 높이면 더 많은 손님이 찾아옵니다"
-        : "네이버 플레이스 기반은 잘 갖춰져 있습니다. 블로그 포스팅을 늘리면 검색 노출이 더 높아집니다"
+        : "네이버 플레이스 기반은 잘 갖춰져 있습니다. 블로그 포스팅을 늘리면 검색 노출에 더 도움이 될 수 있습니다"
       : "AI 노출을 막는 핵심 이유를 파악했습니다. 위 순서대로 진행하세요";
 
   // ── 소개글 초안 생성 여부 판단 ──
@@ -390,7 +390,7 @@ export default function AIProblemDiagnosis({
             {problems.map((p, i) => (
               <div
                 key={i}
-                className="flex gap-3 p-3 bg-red-50 rounded-xl border border-red-100"
+                className="flex gap-3 p-3 bg-white rounded-xl border border-red-100"
               >
                 <XCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
                 <div>
@@ -413,7 +413,7 @@ export default function AIProblemDiagnosis({
             {solutions.map((s) => (
               <div
                 key={s.num}
-                className="bg-green-50 rounded-xl border border-green-200 p-4"
+                className="bg-white rounded-xl border border-green-200 p-4"
               >
                 <div className="flex items-start justify-between gap-2 mb-2 flex-wrap">
                   <div className="flex items-center gap-2">
@@ -426,7 +426,7 @@ export default function AIProblemDiagnosis({
                     <span className="text-sm bg-green-700 text-white px-2 py-0.5 rounded-full">
                       {s.time}
                     </span>
-                    <span className="text-sm bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">
+                    <span className="text-sm bg-slate-100 text-emerald-700 px-2 py-0.5 rounded-full">
                       {s.tag}
                     </span>
                   </div>
@@ -435,7 +435,7 @@ export default function AIProblemDiagnosis({
                 {s.copyText && (
                   <>
                     {s.copyText.includes("[") && (
-                      <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2 text-sm text-amber-700 flex items-start gap-2">
+                      <div className="bg-white border border-amber-200 rounded-lg px-3 py-2 mb-2 text-sm text-amber-700 flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                         <span><strong>[ ] 괄호 안</strong>은 내 가게 정보로 바꾼 후 사용하세요</span>
                       </div>
@@ -474,11 +474,11 @@ export default function AIProblemDiagnosis({
             아래 텍스트를 복사해 스마트플레이스 &gt; 기본 정보 &gt; 소개 에 붙여넣으세요.
             [ ] 부분만 실제 정보로 바꾸면 됩니다.
           </p>
-          <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2 text-sm text-amber-700 flex items-start gap-2">
+          <div className="bg-white border border-amber-200 rounded-lg px-3 py-2 mb-2 text-sm text-amber-700 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span><strong>[ ] 괄호 안</strong>을 실제 가게 정보로 바꾼 후 사용하세요</span>
           </div>
-          <div className="bg-blue-50 rounded-xl border border-blue-200 px-4 py-3 mb-3">
+          <div className="bg-white rounded-xl border border-slate-200 px-4 py-3 mb-3">
             <p className="text-sm text-gray-800 leading-relaxed">{introText}</p>
           </div>
           <CopyButton text={introText} label="소개글 복사하기" />
@@ -502,13 +502,13 @@ export default function AIProblemDiagnosis({
           </p>
 
           {/* FAQ 네이버 바로가기 */}
-          <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 mb-3 flex items-center justify-between gap-2 flex-wrap">
-            <p className="text-sm text-blue-700 font-medium">스마트플레이스에서 바로 등록하기</p>
+          <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 mb-3 flex items-center justify-between gap-2 flex-wrap">
+            <p className="text-sm text-[#27355c] font-medium">스마트플레이스에서 바로 등록하기</p>
             <a
               href="https://smartplace.naver.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm font-semibold text-blue-600 underline whitespace-nowrap"
+              className="text-sm font-semibold text-[#27355c] underline whitespace-nowrap"
             >
               smartplace.naver.com →
             </a>
@@ -538,7 +538,7 @@ export default function AIProblemDiagnosis({
                 {openFaqIdx === idx && (
                   <div className="border-t border-gray-100 bg-gray-50 px-4 py-3">
                     {faq.a.includes("[") && (
-                      <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 mb-2 text-sm text-amber-700 flex items-start gap-2">
+                      <div className="bg-white border border-amber-200 rounded-lg px-3 py-1.5 mb-2 text-sm text-amber-700 flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                         <span><strong>[ ] 부분</strong>을 실제 정보로 바꿔주세요</span>
                       </div>
@@ -554,7 +554,7 @@ export default function AIProblemDiagnosis({
           {!showAllFaq && faqList.length > 3 && (
             <button
               onClick={() => setShowAllFaq(true)}
-              className="mt-2 text-sm text-blue-600 underline"
+              className="mt-2 text-sm text-[#27355c] underline"
             >
               더 많은 FAQ 보기 →
             </button>
@@ -571,7 +571,7 @@ export default function AIProblemDiagnosis({
           방문 후 손님에게 카카오톡·문자로 보내세요. 리뷰가 쌓이면 AI 추천 확률이 높아집니다.
         </p>
         {reviewDraftText.includes("[") && (
-          <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2 text-sm text-amber-700 flex items-start gap-2">
+          <div className="bg-white border border-amber-200 rounded-lg px-3 py-2 mb-2 text-sm text-amber-700 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span><strong>[ ] 괄호 안</strong>은 내 가게 정보로 바꾼 후 사용하세요</span>
           </div>
@@ -585,8 +585,8 @@ export default function AIProblemDiagnosis({
       </div>
 
       {/* 섹션 3: 한 줄 결론 */}
-      <div className="px-4 md:px-5 py-4 bg-blue-50">
-        <p className="text-sm font-bold text-blue-700 mb-1 flex items-center gap-1.5">
+      <div className="px-4 md:px-5 py-4 bg-white">
+        <p className="text-sm font-bold text-[#27355c] mb-1 flex items-center gap-1.5">
           <MessageSquare className="w-4 h-4" />핵심 결론
         </p>
         <p className="text-base text-gray-800 font-medium">&ldquo;{conclusion}&rdquo;</p>

@@ -114,12 +114,12 @@ export default function TrialKeywordRecommendCard({ missingKws, faqText, categor
       </div>
       {/* 분석 기준 배지 */}
       {introAnalyzed ? (
-        <div className="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-0.5 mb-2">
+        <div className="inline-flex items-center gap-1.5 bg-white border border-emerald-200 rounded-full px-2.5 py-0.5 mb-2">
           <span className="text-emerald-700 text-sm">✓</span>
           <span className="text-sm font-medium text-emerald-700">소개글 분석 완료</span>
         </div>
       ) : (
-        <div className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-0.5 mb-2">
+        <div className="inline-flex items-center gap-1.5 bg-white border border-amber-200 rounded-full px-2.5 py-0.5 mb-2">
           <span className="text-sm">⚠</span>
           <span className="text-sm font-medium text-amber-700">업종 표준 기준 추천</span>
         </div>
@@ -130,7 +130,7 @@ export default function TrialKeywordRecommendCard({ missingKws, faqText, categor
       <p className="text-sm text-gray-600 mb-2 leading-relaxed">
         소개글·리뷰에 아직 없는 키워드만 표시합니다. 내 가게에 해당되는 것만 골라 소개글에 추가하세요 — 모두 추가할 필요는 없습니다.
       </p>
-      <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mb-3 space-y-1.5">
+      <div className="bg-white border border-amber-200 rounded-lg px-3 py-2.5 mb-3 space-y-1.5">
         {introAnalyzed ? (
           <>
             <p className="text-sm text-amber-800 leading-relaxed font-medium">
@@ -148,7 +148,7 @@ export default function TrialKeywordRecommendCard({ missingKws, faqText, categor
             <p className="text-sm text-amber-700 leading-relaxed">
               내 가게 특성과 다른 항목은 무시하세요.
               {!isPaidUser && (
-                <span className="block mt-1 text-blue-700 font-medium">
+                <span className="block mt-1 text-[#27355c] font-medium">
                   <Lightbulb className="inline w-3.5 h-3.5 mr-0.5 align-text-bottom" aria-hidden="true" /> 소개글 직접 분석은 Basic 플랜부터 지원됩니다.
                 </span>
               )}
@@ -163,12 +163,12 @@ export default function TrialKeywordRecommendCard({ missingKws, faqText, categor
           const subLabel = meta ? (SUBCAT_LABEL[meta.subcategory] ?? meta.subcategory) : null;
           const vol = volumes?.[kw];
           return (
-            <div key={kw} className="bg-blue-50 rounded-xl px-3 py-2 border border-blue-100">
+            <div key={kw} className="bg-white rounded-xl px-3 py-2 border border-slate-200">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-blue-800 flex-1">{kw}</span>
+                <span className="text-sm font-semibold text-[#27355c] flex-1">{kw}</span>
                 <button
                   onClick={() => handleCopy(kw)}
-                  className="text-sm bg-blue-600 text-white px-2.5 py-1 rounded-lg hover:bg-blue-700 transition-colors shrink-0"
+                  className="text-sm bg-[#27355c] text-white px-2.5 py-1 rounded-lg hover:bg-[#27355c] transition-colors shrink-0"
                 >
                   {copied === kw ? <><Check className="w-4 h-4" aria-hidden="true" /> 복사됨</> : copied === kw + "__fail" ? "직접 복사하세요" : "문구 복사"}
                 </button>
@@ -176,7 +176,7 @@ export default function TrialKeywordRecommendCard({ missingKws, faqText, categor
               {/* 추천 근거: 어느 서브카테고리에서 왔는지 + 월간 검색량(실측, 있을 때만).
                   업종 표준 가중치("노출 영향도 N%")는 측정값이 아니라 표기하지 않는다(2026-09-28). */}
               {(subLabel || vol != null) && (
-                <p className="text-sm text-blue-700 mt-1">
+                <p className="text-sm text-[#27355c] mt-1">
                   {subLabel ? <>{categoryLabel} 소비자가 자주 검색하는 &lsquo;{subLabel}&rsquo; 키워드</> : null}
                   {vol != null && (
                     <span className="font-semibold">
@@ -211,7 +211,7 @@ export default function TrialKeywordRecommendCard({ missingKws, faqText, categor
             <div className="grid gap-2 md:grid-cols-2">
               {Object.entries(groups).map(([label, kws]) => (
                 <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-                  <p className="text-sm font-bold text-blue-800 mb-1.5">{label}</p>
+                  <p className="text-sm font-bold text-[#27355c] mb-1.5">{label}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {kws.map((kw) => (
                       <span key={kw} className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-300 px-2.5 py-1 text-sm font-semibold text-slate-800">

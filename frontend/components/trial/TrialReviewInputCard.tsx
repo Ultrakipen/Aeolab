@@ -41,7 +41,7 @@ export default function TrialReviewInputCard({
   };
 
   const inputCls =
-    "w-full min-h-[44px] rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-base text-slate-900 focus:border-blue-600 focus:outline-none";
+    "w-full min-h-[44px] rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-base text-slate-900 focus:border-[#27355c] focus:outline-none";
 
   return (
     <section aria-labelledby="trial-review-h" className="rounded-xl border border-slate-300 bg-white px-4 py-4 mb-4 shadow-sm">
@@ -99,7 +99,7 @@ export default function TrialReviewInputCard({
         <button
           type="button"
           onClick={submit}
-          className="min-h-[44px] rounded-xl bg-blue-700 px-4 py-2 text-sm md:text-base font-bold text-white hover:bg-blue-800"
+          className="min-h-[44px] rounded-xl bg-[#27355c] px-4 py-2 text-sm md:text-base font-bold text-white hover:bg-[#27355c]"
         >
           입력한 값 반영하기
         </button>

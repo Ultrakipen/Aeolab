@@ -343,7 +343,7 @@ export default function AIDiagnosisCard({
                     <XCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
                       <span className="text-sm font-semibold text-red-800">{label}</span>
-                      <span className="block text-sm text-red-700 mt-0.5">네이버 검색과 AI 브리핑 모두에서 내 가게가 나오지 않습니다 — 스마트플레이스 정보를 채울수록 네이버 검색 순위와 AI 노출이 함께 오릅니다</span>
+                      <span className="block text-sm text-red-700 mt-0.5">네이버 검색과 AI 브리핑 모두에서 내 가게가 나오지 않습니다 — 스마트플레이스 정보를 채울수록 네이버 검색 순위와 AI 노출에 함께 도움이 될 수 있습니다</span>
                       <a
                         href={`https://search.naver.com/search.naver?query=${encodeURIComponent(displayRegion + " " + displayKeyword + " 추천")}`}
                         target="_blank"

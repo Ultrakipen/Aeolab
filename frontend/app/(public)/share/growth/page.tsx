@@ -27,8 +27,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     : `${bizName} AI 검색 성장 기록 — AEOlab`;
 
   const description = stageLabel
-    ? `AI 검색 개선으로 노출이 늘어났습니다! ${bizName} 현재 단계: ${stageLabel} · AEOlab`
-    : `AI 검색 개선으로 사업장 노출이 늘어납니다 · AEOlab`;
+    ? `AI 검색 준비 현황을 확인했습니다! ${bizName} 현재 단계: ${stageLabel} · AEOlab`
+    : `우리 가게의 AI 검색 준비 현황을 확인해 보세요 · AEOlab`;
 
   return {
     title,

@@ -294,7 +294,7 @@ function V31SixItems({
               <div className="flex items-start gap-2 bg-blue-50 rounded-lg p-3">
                 <span className="text-blue-600 text-sm shrink-0 mt-0.5">→</span>
                 <p className="text-sm text-blue-800 font-medium">
-                  사업장 키워드 3개 이상 등록 후 스마트플레이스 소개글·소식에 반영하면 순위가 오릅니다
+                  사업장 키워드 3개 이상 등록 후 스마트플레이스 소개글·소식에 반영하면 순위에 도움이 될 수 있습니다
                 </p>
               </div>
             )}
@@ -487,7 +487,7 @@ function V31SixItems({
           <div className="flex items-start gap-2 bg-blue-50 rounded-lg p-3 mt-2">
             <span className="text-blue-600 text-sm shrink-0 mt-0.5">→</span>
             <p className="text-sm text-blue-800 font-medium">
-              블로그 후기 1건을 단골에게 요청하면 업체명 매칭 점수가 높아집니다
+              블로그 후기 1건을 단골에게 요청하면 업체명 매칭에 도움이 될 수 있습니다
             </p>
           </div>
         )}
@@ -757,7 +757,7 @@ function V30FourItems({
             <div className="flex items-start gap-2 bg-blue-50 rounded-lg p-3">
               <span className="text-blue-600 text-sm shrink-0 mt-0.5">→</span>
               <p className="text-sm text-blue-800 font-medium">
-                스마트플레이스 소개글·소식에 위 키워드를 포함하면 네이버 일반 검색 노출이 높아집니다
+                스마트플레이스 소개글·소식에 위 키워드를 포함하면 네이버 일반 검색 노출에 도움이 될 수 있습니다
               </p>
             </div>
           </div>
@@ -1052,7 +1052,7 @@ export default function ScoreEvidenceCard({
                   <strong>네이버 일반 검색 상위 노출은 가능합니다.</strong>{" "}
                   AI 브리핑 대상은 아니지만, <strong>스마트플레이스 개선·블로그 후기·키워드 관리</strong>로
                   네이버 검색 결과 상위에 노출될 수 있습니다.
-                  아래 ①~⑤ 항목 점수를 높이면 네이버 검색 클릭이 늘어납니다.
+                  아래 ①~⑤ 항목 점수를 높이면 네이버 검색 클릭에 도움이 될 수 있습니다.
                 </p>
               </div>
               {/* AI탭 안내 */}
@@ -1071,7 +1071,7 @@ export default function ScoreEvidenceCard({
             <div className="mb-3 rounded-lg border border-blue-100 bg-blue-50 p-3 flex items-start gap-2">
               <Search className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-sm text-blue-900 leading-relaxed">
-                <strong>아래 항목 점수를 올리면 네이버 일반 검색 상위 노출도 함께 좋아집니다.</strong>{" "}
+                <strong>아래 항목 점수를 올리면 네이버 일반 검색 상위 노출에도 함께 도움이 될 수 있습니다.</strong>{" "}
                 <strong>①키워드 검색 노출</strong>은 네이버에서 실제 검색했을 때의 순위 그 자체이며,
                 소개글·리뷰·블로그 개선은 AI 브리핑·AI탭 노출과 네이버 일반 검색 순위를 동시에 끌어올립니다.
               </p>

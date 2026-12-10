@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ChevronDown, ChevronUp, Copy, Loader2, X, PenLine } from "lucide-react";
 import { getSafeSession } from "@/lib/supabase/client";
@@ -19,6 +19,11 @@ interface Day7ActionCardProps {
   userCreatedAt?: string | null;
   /** @deprecated createdAt은 userCreatedAt으로 대체됨. 하위 호환용. */
   createdAt?: string | null | undefined;
+  /**
+   * 카드가 실제로 그려질 때만 위에 함께 보여 줄 구역 제목.
+   * 카드는 데이터가 없거나 오류면 null을 돌려주는데 제목이 카드 밖에 있으면 "이번 주 액션" 제목만 남아 빈 구역처럼 보였다(2026-12-10).
+   */
+  header?: ReactNode;
 }
 
 interface OnboardingActionResponse {
@@ -71,6 +76,7 @@ export default function Day7ActionCard({
   bizId,
   userCreatedAt,
   createdAt,
+  header,
 }: Day7ActionCardProps) {
   const mode = getCardMode(userCreatedAt, createdAt);
   const router = useRouter();
@@ -239,6 +245,8 @@ export default function Day7ActionCard({
   ].filter(Boolean).join(" · ");
 
   return (
+    <>
+    {header}
     <section
       aria-labelledby="day7-action-title"
       className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-blue-50 p-4 shadow-sm"
@@ -343,5 +351,6 @@ export default function Day7ActionCard({
         </button>
       </div>
     </section>
+    </>
   );
 }

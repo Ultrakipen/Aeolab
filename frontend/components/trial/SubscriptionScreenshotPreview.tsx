@@ -18,7 +18,7 @@ const MOCK_SCREENSHOTS = [
       { w: "w-5/6", color: "bg-gray-300" },
       { w: "w-2/3", color: "bg-gray-200" },
     ],
-    captionColor: "bg-green-50 border-green-200",
+    captionColor: "bg-white border-green-200",
   },
   {
     key: "chatgpt",
@@ -31,7 +31,7 @@ const MOCK_SCREENSHOTS = [
       { w: "w-full", color: "bg-gray-200" },
       { w: "w-3/4", color: "bg-gray-300" },
     ],
-    captionColor: "bg-blue-50 border-blue-200",
+    captionColor: "bg-white border-slate-200",
   },
 ];
 
@@ -39,10 +39,10 @@ export default function SubscriptionScreenshotPreview({
   businessName = "내 가게",
 }: Props) {
   return (
-    <section className="bg-white border-2 border-blue-200 rounded-xl p-4 md:p-6 mb-4 shadow-sm">
+    <section className="bg-white border-2 border-slate-200 rounded-xl p-4 md:p-6 mb-4 shadow-sm">
       {/* 헤더 */}
       <div className="flex items-center gap-2 mb-1">
-        <Camera className="w-5 h-5 text-blue-600 shrink-0" />
+        <Camera className="w-5 h-5 text-[#27355c] shrink-0" />
         <p className="text-base md:text-lg font-bold text-gray-900">
           구독하면 이런 화면도 볼 수 있어요
         </p>

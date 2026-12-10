@@ -69,7 +69,7 @@ export default function TrialCompetitorGapCard({
               const displayQuery = kr.query.split(" ").slice(1).join(" ") || kr.query;
               return (
                 <div key={i} className={`flex items-center justify-between rounded-xl px-3 py-2.5 ${
-                  kr.exposed ? "bg-green-50 border border-green-200" : "bg-red-50 border border-red-100"
+                  kr.exposed ? "bg-white border border-green-200" : "bg-white border border-red-100"
                 }`}>
                   <div>
                     <p className="text-sm font-medium text-gray-700">&ldquo;{displayQuery}&rdquo; 검색</p>
@@ -93,7 +93,7 @@ export default function TrialCompetitorGapCard({
           <div className="flex items-center gap-2 mb-2">
             <p className="text-sm font-semibold text-gray-600 uppercase tracking-wide">같은 업종 경쟁 현황</p>
             {searchQuery && (
-              <span className="text-sm text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">&ldquo;{searchQuery}&rdquo; 기준</span>
+              <span className="text-sm text-[#27355c] bg-white px-2 py-0.5 rounded-full">&ldquo;{searchQuery}&rdquo; 기준</span>
             )}
           </div>
           <p className="text-sm text-gray-600 mb-2 leading-relaxed">
@@ -112,7 +112,7 @@ export default function TrialCompetitorGapCard({
             return (
               <div
                 key={comp.rank}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2 ${isMe ? "bg-blue-50 border border-blue-200" : "bg-gray-50"}`}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2 ${isMe ? "bg-white border border-slate-200" : "bg-gray-50"}`}
               >
                 <span className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${
                   comp.rank === 1 ? "bg-yellow-300 text-yellow-900"
@@ -122,9 +122,9 @@ export default function TrialCompetitorGapCard({
                 }`}>
                   {comp.rank}
                 </span>
-                <span className={`text-sm font-medium flex-1 truncate max-w-[120px] sm:max-w-[200px] ${isMe ? "text-blue-700" : "text-gray-800"}`}>
+                <span className={`text-sm font-medium flex-1 truncate max-w-[120px] sm:max-w-[200px] ${isMe ? "text-[#27355c]" : "text-gray-800"}`}>
                   {comp.name}
-                  {isMe && <span className="ml-1.5 text-sm bg-blue-600 text-white px-1.5 py-0.5 rounded-full">내 가게</span>}
+                  {isMe && <span className="ml-1.5 text-sm bg-[#27355c] text-white px-1.5 py-0.5 rounded-full">내 가게</span>}
                 </span>
               </div>
             );
@@ -137,7 +137,7 @@ export default function TrialCompetitorGapCard({
 
       {/* 블로그 후기 비교 */}
       {topCompetitorName && (
-        <div className="bg-red-50 border border-red-100 rounded-xl p-3">
+        <div className="bg-white border border-red-100 rounded-xl p-3">
           <p className="text-sm font-bold text-red-700 mb-2">블로그 후기 격차</p>
 
           {/* 측정 방식 항상 안내 */}
@@ -151,13 +151,13 @@ export default function TrialCompetitorGapCard({
 
           {/* 임계값별 경고 */}
           {(topCompetitorBlogCount ?? 0) > 50000 ? (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2">
+            <div className="bg-white border border-amber-200 rounded-lg px-3 py-2 mb-2">
               <p className="text-sm text-amber-800 leading-relaxed">
                 <strong>측정 불가</strong> — 경쟁사 상호명이 음식 카테고리명과 동일하여 특정 가게 기준으로 측정할 수 없습니다. 가입 후 더 정확한 비교를 제공합니다.
               </p>
             </div>
           ) : (topCompetitorBlogCount ?? 0) > 1500 ? (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2">
+            <div className="bg-white border border-amber-200 rounded-lg px-3 py-2 mb-2">
               <p className="text-sm text-amber-800 leading-relaxed">
                 <strong>참고용 추정치</strong> — 1,500건을 초과해 동명 가게·일반 언급 포스트가 합산됐을 가능성이 있습니다.
                 정확한 후기 수와 다를 수 있으니 방향성 참고용으로만 활용하세요.
@@ -169,8 +169,8 @@ export default function TrialCompetitorGapCard({
             <div className="space-y-2">
               <div>
                 <div className="flex justify-between text-sm mb-0.5">
-                  <span className="text-blue-700 font-semibold">내 가게</span>
-                  <span className="text-blue-700 font-bold">{blogCount}건</span>
+                  <span className="text-[#27355c] font-semibold">내 가게</span>
+                  <span className="text-[#27355c] font-bold">{blogCount}건</span>
                 </div>
                 <div className="w-full bg-white rounded-full h-2.5">
                   <div className="h-2.5 rounded-full bg-blue-500" style={{ width: `${Math.round((blogCount / maxBlog) * 100)}%` }} />

@@ -26,7 +26,7 @@ export default function OneLineConclusion({
   isEstimatedBenchmark = false,
 }: OneLineConclusionProps) {
   const isAboveAvg = myScore >= benchmarkAvg;
-  const borderColor = isAboveAvg ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50";
+  const borderColor = isAboveAvg ? "border-emerald-200 bg-white" : "border-amber-200 bg-white";
 
   return (
     <section className={`rounded-xl border-2 ${borderColor} p-4 md:p-6 mb-4 shadow-sm`}>
@@ -53,8 +53,8 @@ export default function OneLineConclusion({
       </p>
 
       <div className="flex flex-wrap gap-2 mb-3">
-        <span className="inline-flex items-center gap-1 text-sm md:text-sm font-semibold text-blue-800 bg-blue-100 border border-blue-200 rounded-full px-3 py-1">
-          <span className="text-blue-600">●</span>
+        <span className="inline-flex items-center gap-1 text-sm md:text-sm font-semibold text-[#27355c] bg-slate-100 border border-slate-200 rounded-full px-3 py-1">
+          <span className="text-[#27355c]">●</span>
           네이버 현황 {Math.round(track1)}점
         </span>
         <span className="inline-flex items-center gap-1 text-sm md:text-sm font-semibold text-slate-700 bg-slate-100 border border-slate-200 rounded-full px-3 py-1">

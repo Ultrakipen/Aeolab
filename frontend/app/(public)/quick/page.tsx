@@ -131,7 +131,7 @@ function buildIssues(result: TrialScanResult, track1: number, track2: number, ca
     issues.push({
       icon: ClipboardList,
       title: "정보 완성도 개선 필요",
-      desc: "영업시간·메뉴·사진 등 정보를 더 채우면 AI 노출이 높아집니다.",
+      desc: "영업시간·메뉴·사진 등 정보를 더 채우면 AI 노출에 도움이 될 수 있습니다.",
     });
   }
 

@@ -33,8 +33,8 @@ interface Action {
 }
 
 const URGENCY_BADGE: Record<Urgency, { label: string; cls: string; Icon: typeof MapPin }> = {
-  today: { label: "오늘 바로", cls: "bg-red-100 text-red-700", Icon: MapPin },
-  soon: { label: "3일 이내", cls: "bg-orange-100 text-orange-700", Icon: CalendarDays },
+  today: { label: "오늘 바로", cls: "bg-slate-100 text-red-700", Icon: MapPin },
+  soon: { label: "3일 이내", cls: "bg-slate-100 text-orange-700", Icon: CalendarDays },
   week: { label: "7일 이내", cls: "bg-slate-100 text-slate-600", Icon: CalendarDays },
 };
 
@@ -105,14 +105,14 @@ function ActionCard({
       className={`rounded-xl p-4 md:p-5 ${
         action.primary
           ? "bg-white border-2 border-emerald-400 shadow-sm"
-          : "bg-emerald-50 border border-emerald-200"
+          : "bg-white border border-emerald-200"
       }`}
     >
       {/* 타이밍 배지 + 순번 + 소요시간 */}
       <div className="flex items-center gap-2 mb-2.5">
         <span
           className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-black shrink-0 ${
-            action.primary ? "bg-emerald-700 text-white" : "bg-emerald-200 text-emerald-700"
+            action.primary ? "bg-emerald-700 text-white" : "bg-emerald-200 text-emerald-900"
           }`}
         >
           {index + 1}
@@ -162,7 +162,7 @@ function ActionCard({
                 ? "bg-emerald-700 text-white"
                 : copyFailed
                 ? "bg-amber-700 text-white"
-                : "bg-blue-600 text-white hover:bg-blue-700"
+                : "bg-[#27355c] text-white hover:bg-[#27355c]"
             }`}
           >
             {copied
@@ -175,7 +175,7 @@ function ActionCard({
         {action.primary && !action.copy && (
           <a
             href={isLoggedIn ? "/dashboard" : "/signup?redirect=/dashboard"}
-            className="flex-1 text-center py-2.5 rounded-lg font-bold text-sm bg-blue-600 hover:bg-blue-700 text-white transition-all"
+            className="flex-1 text-center py-2.5 rounded-lg font-bold text-sm bg-[#27355c] hover:bg-[#27355c] text-white transition-all"
           >
             {isLoggedIn ? "이렇게 따라하기" : "무료 가입 후 따라하기"}
           </a>
@@ -183,7 +183,7 @@ function ActionCard({
         {onDismissKw && missingKws && missingKws.length > 0 && (
           <button
             onClick={() => onDismissKw(missingKws[0])}
-            className="flex-1 text-center py-2.5 rounded-lg text-sm font-medium text-emerald-700 border border-emerald-300 hover:bg-emerald-50 transition-colors"
+            className="flex-1 text-center py-2.5 rounded-lg text-sm font-medium text-emerald-700 border border-emerald-300 hover:bg-white transition-colors"
           >
             이 키워드 건너뛰기
           </button>
@@ -267,8 +267,8 @@ export default function TodayOneAction({
       urgency: URGENCY_BY_INDEX[actions.length] ?? "week",
     });
     actions.push({
-      title: "단골 고객에게 네이버 블로그 리뷰 부탁하기 → 검색 노출 ↑",
-      desc: "블로그 리뷰가 쌓이면 네이버 검색 일반 탭 노출이 늘어납니다. '블로그에 솔직한 후기 남겨주시면 감사합니다'라고 방문 고객에게 부탁해 보세요.",
+      title: "단골 고객에게 네이버 블로그 리뷰 부탁하기 → 검색 노출에 도움",
+      desc: "블로그 리뷰가 쌓이면 네이버 검색 일반 탭 노출에 도움이 될 수 있습니다. '블로그에 솔직한 후기 남겨주시면 감사합니다'라고 방문 고객에게 부탁해 보세요.",
       time: "2분",
       primary: !actions.length,
       urgency: URGENCY_BY_INDEX[actions.length] ?? "week",
@@ -287,7 +287,7 @@ export default function TodayOneAction({
     if (missingKws.length > 0 && !hasFaq) {
       const isActiveGroup = userGroup === "ACTIVE";
       actions.push({
-        title: `소개글에 '${missingKws[0]}' 키워드 추가하기 → 네이버 검색 순위 ↑`,
+        title: `소개글에 '${missingKws[0]}' 키워드 추가하기 → 네이버 검색 순위에 도움`,
         desc: isActiveGroup
           ? `'${missingKws[0]}' 키워드가 소개글에 없으면 경쟁 업체보다 네이버 검색 순위가 밀립니다. 스마트플레이스 → 업체정보 → 소개글에 아래 문구를 붙여넣으세요. 2~4주 내 네이버 AI 브리핑·검색 노출이 올라올 수 있습니다. ChatGPT·Gemini는 네이버 밖 정보가 있어야 반영되므로 따로 준비해야 합니다.`
           : `'${missingKws[0]}' 키워드가 소개글에 없으면 경쟁 업체보다 네이버 검색 순위가 밀립니다. 스마트플레이스 → 업체정보 → 소개글에 아래 문구를 붙여넣으세요. 네이버 AI탭 노출이 2~4주 내 올라올 수 있습니다. ChatGPT·Gemini는 네이버 밖 정보가 있어야 반영되므로 따로 준비해야 합니다.`,
@@ -303,7 +303,7 @@ export default function TodayOneAction({
 
     if (missingKws.length > 0) {
       actions.push({
-        title: `리뷰 답변에 '${missingKws[0]}' 언급하기 → 네이버 키워드 랭킹 ↑`,
+        title: `리뷰 답변에 '${missingKws[0]}' 언급하기 → 네이버 키워드 랭킹에 도움`,
         desc: `최근 받은 리뷰에 답변할 때 '${missingKws[0]}'를 자연스럽게 포함하세요. 리뷰 답변 텍스트는 네이버가 가게 키워드를 인식하는 중요한 신호입니다.`,
         copy: `소중한 리뷰 감사합니다. [실제로 제공하는 ${missingKws[0]} 관련 특징]에 대해 궁금하신 점은 언제든 말씀해 주세요. 또 방문해 주세요.`,
         copyLabel: "답변 문구 복사",
@@ -340,7 +340,7 @@ export default function TodayOneAction({
   }
 
   return (
-    <section className="bg-emerald-50 border-2 border-emerald-300 rounded-xl p-4 md:p-6 mb-4">
+    <section className="bg-white border-2 border-emerald-300 rounded-xl p-4 md:p-6 mb-4">
       {/* 헤더 */}
       <div className="flex items-start gap-2.5 mb-1">
         <Zap className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
@@ -357,7 +357,7 @@ export default function TodayOneAction({
 
       {/* 키워드 면책 */}
       {missingKws.length > 0 && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
+        <div className="bg-white border border-amber-200 rounded-xl px-3 py-2 mb-3">
           <p className="text-sm text-amber-800 leading-relaxed">
             아래 키워드는 <strong>업종 기준으로 추린 목록(추정)</strong>이며 내 소개글을 직접 분석한 결과가 아닙니다. 내 가게에 실제로 해당하는 것만 사용하고, 아니라면 건너뛰세요.
           </p>

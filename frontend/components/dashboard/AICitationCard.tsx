@@ -292,7 +292,7 @@ export default function AICitationCard({ bizId, token, briefingEligibility, plat
             <p className="text-sm text-blue-700 mt-1">
               검색 후 클릭 없이 AI 답변만 보고 끝나는 비중이 빠르게 늘고 있습니다. 답변 안에 내 가게가 등장하는 것 자체가 노출입니다.
             </p>
-            <p className="text-sm text-blue-700 mt-1">언급된 키워드를 소개글 Q&A와 본문에 더 자주 넣으면 노출 빈도가 높아집니다.</p>
+            <p className="text-sm text-blue-700 mt-1">언급된 키워드를 소개글 Q&A와 본문에 더 자주 넣으면 노출 빈도에 도움이 될 수 있습니다.</p>
           </div>
         )}
       </div>

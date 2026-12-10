@@ -156,6 +156,7 @@ export default function DashboardActionZone({
           actionCopyText={actionCopyText}
           topMissingKeyword={topMissingKeyword}
           deprioritizeGlobal={deprioritizeGlobal}
+          contentToolsAvailable={plan !== "free"}
         />
       ) : isTrialUser ? null : (
         <div className="bg-rose-50 border border-rose-200 rounded-xl px-4 py-4 flex items-center gap-3">
@@ -177,16 +178,21 @@ export default function DashboardActionZone({
         </div>
       )}
 
-      {/* 이번 주 — 단기 */}
-      <ZoneHeader
-        icon={<Calendar className="w-3.5 h-3.5" />}
-        label="이번 주 액션"
-        description="이번 주 네이버 AI 노출을 높이는 실행 항목"
-        accent="bg-blue-500"
-        badgeBg="bg-blue-100"
-        badgeText="text-blue-800"
+      {/* 이번 주 — 단기. 제목은 카드가 그려질 때만 함께 나온다(카드가 없는데 제목만 남던 빈 구역 방지) */}
+      <Day7ActionCard
+        bizId={bizId}
+        userCreatedAt={userCreatedAt}
+        header={
+          <ZoneHeader
+            icon={<Calendar className="w-3.5 h-3.5" />}
+            label="이번 주 액션"
+            description="이번 주 네이버 AI 노출을 높이는 실행 항목"
+            accent="bg-blue-500"
+            badgeBg="bg-blue-100"
+            badgeText="text-blue-800"
+          />
+        }
       />
-      <Day7ActionCard bizId={bizId} userCreatedAt={userCreatedAt} />
 
       {/* ③, ④, 대행 추천 — 기본 접힘 */}
       {!showMore ? (

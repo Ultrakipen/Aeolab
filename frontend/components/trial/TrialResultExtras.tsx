@@ -44,13 +44,13 @@ export function TrialVerdictCard({
   const [open, setOpen] = useState(false);
   const [scopeOpen, setScopeOpen] = useState(false);
   const toneCls: Record<VerdictBullet["tone"], string> = {
-    warn: "bg-amber-50 border-amber-200",
-    ok: "bg-green-50 border-green-200",
-    neutral: "bg-slate-50 border-slate-200",
+    warn: "bg-white border-slate-200",
+    ok: "bg-white border-slate-200",
+    neutral: "bg-white border-slate-200",
   };
   const dotCls: Record<VerdictBullet["tone"], string> = {
-    warn: "bg-amber-500",
-    ok: "bg-green-600",
+    warn: "bg-amber-600",
+    ok: "bg-emerald-700",
     neutral: "bg-slate-400",
   };
   // 항상 보이는 근거는 headline이 "약하다"고 말하는 이유와 일치해야 한다 — 단순히 첫 번째 항목을 보여주면
@@ -69,17 +69,17 @@ export function TrialVerdictCard({
     </li>
   );
   return (
-    <div className="rounded-xl border-2 border-slate-800 bg-white px-4 py-4 md:px-6 md:py-5 mb-4 shadow-sm">
-      <p className="text-sm font-bold text-slate-600 mb-1">한 줄 진단</p>
+    <div className="rounded-xl border border-slate-200 border-l-4 border-l-[#27355c] bg-white px-4 py-4 md:px-6 md:py-5 mb-4 shadow-sm">
+      <p className="text-sm font-bold text-[#27355c] mb-1">한 줄 진단</p>
       <p className="text-xl md:text-2xl font-extrabold text-slate-900 leading-snug break-keep mb-3">{headline}</p>
       {first && <ul className="space-y-2">{renderBullet(first)}</ul>}
       {confirmed.length > 0 && (
-        <div className="mt-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5">
-          <p className="text-sm md:text-base font-bold text-green-800 mb-1">측정으로 확인된 것</p>
+        <div className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
+          <p className="text-sm md:text-base font-bold text-emerald-800 mb-1">측정으로 확인된 것</p>
           <ul className="space-y-1">
             {confirmed.map((t) => (
-              <li key={t} className="flex items-start gap-2 text-sm md:text-base text-green-900 leading-snug break-keep">
-                <Check className="w-4 h-4 mt-0.5 shrink-0 text-green-700" aria-hidden="true" />
+              <li key={t} className="flex items-start gap-2 text-sm md:text-base text-slate-800 leading-snug break-keep">
+                <Check className="w-4 h-4 mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
                 <span>{t}</span>
               </li>
             ))}
@@ -96,7 +96,7 @@ export function TrialVerdictCard({
         <button
           type="button"
           onClick={nextStep.onClick}
-          className="mt-3 w-full md:w-auto min-h-[48px] px-5 rounded-xl bg-blue-700 text-white text-base font-bold hover:bg-blue-800 transition-colors"
+          className="mt-3 w-full md:w-auto min-h-[48px] px-5 rounded-xl bg-[#27355c] text-white text-base font-bold hover:bg-[#1f2b4d] transition-colors"
         >
           {nextStep.label} ↓
         </button>
@@ -108,7 +108,7 @@ export function TrialVerdictCard({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="mt-2 min-h-[40px] px-1 text-sm font-bold text-blue-700 hover:text-blue-800"
+            className="mt-2 min-h-[40px] px-1 text-sm font-bold text-[#27355c] hover:text-[#1f2b4d]"
           >
             {open ? "근거 접기" : `근거 ${rest.length}개 더 보기`}
           </button>
@@ -121,7 +121,7 @@ export function TrialVerdictCard({
           type="button"
           onClick={() => setScopeOpen((v) => !v)}
           aria-expanded={scopeOpen}
-          className="min-h-[40px] px-1 font-bold text-blue-700 hover:text-blue-800"
+          className="min-h-[40px] px-1 font-bold text-[#27355c] hover:text-[#1f2b4d]"
         >
           {scopeOpen ? "측정 기준 접기" : "무엇을 쟀나요?"}
         </button>
@@ -206,7 +206,7 @@ export function ResultTabs({
             onClick={() => onChange(t.key)}
             className={`shrink-0 md:flex-1 min-h-[44px] rounded-xl border px-4 text-sm md:text-base font-bold whitespace-nowrap transition-colors ${
               on
-                ? "bg-blue-700 text-white border-blue-700"
+                ? "bg-[#27355c] text-white border-[#27355c]"
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
           >
@@ -238,18 +238,18 @@ export function PriorityFixCard({
 }) {
   if (items.length === 0) return null;
   return (
-    <div id="trial-priority" className="scroll-mt-20 rounded-xl border border-blue-200 bg-blue-50 px-4 py-4 mb-4">
+    <div id="trial-priority" className="scroll-mt-20 rounded-xl border border-slate-200 border-l-4 border-l-[#b4672b] bg-white px-4 py-4 mb-4 shadow-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-3">
-        <p className="text-base md:text-lg font-extrabold text-blue-900">먼저 고칠 것 {items.length}가지</p>
-        <p className="text-sm text-blue-800">우선순위는 AEOlab 판단 기준(추정)입니다</p>
+        <p className="text-base md:text-lg font-extrabold text-[#9a5420]">먼저 고칠 것 {items.length}가지</p>
+        <p className="text-sm text-slate-600">우선순위는 AEOlab 판단 기준(추정)입니다</p>
       </div>
-      <ol className="space-y-2 mb-3">
+      <ol className="mb-3 divide-y divide-slate-200">
         {items.map((it, i) => (
           <li
             key={i}
-            className="flex items-start gap-3 rounded-lg bg-white border border-blue-100 px-3 py-3"
+            className="flex items-start gap-3 py-3 first:pt-1"
           >
-            <span className="shrink-0 w-7 h-7 rounded-full bg-blue-700 text-white text-sm font-extrabold flex items-center justify-center">
+            <span className="shrink-0 w-7 h-7 rounded-full bg-[#9a5420] text-white text-sm font-extrabold flex items-center justify-center">
               {i + 1}
             </span>
             <div className="min-w-0 flex-1">
@@ -258,8 +258,8 @@ export function PriorityFixCard({
                 <span
                   className={`text-sm font-bold rounded-full px-2.5 py-0.5 border ${
                     it.level === "높음"
-                      ? "bg-red-50 text-red-900 border-red-200"
-                      : "bg-amber-50 text-amber-900 border-amber-200"
+                      ? "bg-white text-red-800 border-red-200"
+                      : "bg-white text-amber-800 border-amber-200"
                   }`}
                 >
                   우선순위 {it.level}
@@ -272,7 +272,7 @@ export function PriorityFixCard({
                 <span className="text-sm text-slate-700">{it.time}</span>
               </div>
               {it.effect && (
-                <p className="mt-1.5 text-sm text-blue-800 leading-snug break-keep">→ {it.effect}</p>
+                <p className="mt-1.5 text-sm text-slate-600 leading-snug break-keep">→ {it.effect}</p>
               )}
             </div>
           </li>
@@ -281,7 +281,7 @@ export function PriorityFixCard({
       <button
         type="button"
         onClick={onMore}
-        className="w-full min-h-[44px] rounded-lg border border-blue-700 bg-white text-blue-700 text-sm md:text-base font-bold hover:bg-blue-50 transition-colors"
+        className="w-full min-h-[44px] rounded-lg border border-[#27355c] bg-white text-[#27355c] text-sm md:text-base font-bold hover:bg-slate-50 transition-colors"
       >
         전체 할 일과 복사 문구 보기
       </button>
@@ -382,7 +382,7 @@ export function DirectCheckCard({
       <div className={`grid gap-3 ${rows.length > 3 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
         {rows.map((r) => (
           <div key={r.key} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 flex flex-col gap-2">
-            <p className="text-sm md:text-base font-extrabold text-blue-800">{r.ch}</p>
+            <p className="text-sm md:text-base font-extrabold text-[#27355c]">{r.ch}</p>
             <p className="text-sm text-slate-700 leading-snug break-keep">{r.how}</p>
             <p className="rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm md:text-base font-bold text-slate-900 leading-snug break-keep">
               {r.q}
@@ -408,7 +408,7 @@ export function DirectCheckCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onAction?.(r.key, "open")}
-                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-700 text-white text-sm font-bold hover:bg-blue-800 transition-colors"
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#27355c] text-white text-sm font-bold hover:bg-[#27355c] transition-colors"
               >
                 {r.btn} <ExternalLink className="w-4 h-4" aria-hidden="true" />
               </a>
@@ -427,7 +427,7 @@ export function NextWeekBand({
   onSave: () => void;
 }) {
   return (
-    <div className="rounded-xl border-2 border-blue-700 bg-white px-4 md:px-6 py-5 mb-4 md:grid md:grid-cols-[minmax(0,1fr)_280px] md:gap-6 md:items-center">
+    <div className="rounded-xl border-2 border-[#27355c] bg-white px-4 md:px-6 py-5 mb-4 md:grid md:grid-cols-[minmax(0,1fr)_280px] md:gap-6 md:items-center">
       <div>
         <p className="text-lg md:text-xl font-extrabold text-slate-900 mb-2 break-keep">
           이 결과, 다음 주엔 어떻게 바뀔까요
@@ -442,7 +442,7 @@ export function NextWeekBand({
         <Link
           href="/signup"
           onClick={onSave}
-          className="min-h-[52px] inline-flex items-center justify-center rounded-xl bg-blue-700 text-white text-base font-extrabold hover:bg-blue-800 transition-colors"
+          className="min-h-[52px] inline-flex items-center justify-center rounded-xl bg-[#27355c] text-white text-base font-extrabold hover:bg-[#27355c] transition-colors"
         >
           무료 가입하고 분석 1회 더 받기
         </Link>
@@ -479,7 +479,7 @@ export function GeminiExampleCard({ query }: { query: string }) {
       </p>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_340px]">
         <div className="rounded-xl border border-dashed border-slate-400 bg-slate-50 p-4 flex flex-col gap-3">
-          <div className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-blue-100 text-blue-900 px-3 py-2 text-sm md:text-base font-bold break-keep">
+          <div className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-slate-100 text-[#27355c] px-3 py-2 text-sm md:text-base font-bold break-keep">
             “{query}”
           </div>
           <div className="self-start w-[92%] rounded-2xl rounded-bl-sm bg-white border border-slate-200 p-3 flex flex-col gap-2">
@@ -513,10 +513,10 @@ export function GeminiExampleCard({ query }: { query: string }) {
               <span className="text-sm md:text-base font-bold text-slate-800 leading-snug break-keep">{g}</span>
             </div>
           ))}
-          <p className="rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-blue-900 leading-snug break-keep">
+          <p className="rounded-lg bg-white px-3 py-2.5 text-sm text-[#27355c] leading-snug break-keep">
             <b>반영 시간</b> 등록 후 2~4주 안에 반영이 시작되고, 안정적으로 소개되기까지는 수개월이 걸릴 수 있습니다.
           </p>
-          <p className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900 leading-snug break-keep">
+          <p className="rounded-lg bg-white px-3 py-2.5 text-sm text-amber-900 leading-snug break-keep">
             <b>알아 두세요</b> 가입 후 실측은 검색 연동 없이 AI 모델의 지식을 기준으로 합니다. 실제 Gemini 앱의 답변과
             다를 수 있습니다.
           </p>
@@ -628,7 +628,7 @@ export function AIRecommendedPlacesCard({
     <div className="rounded-xl border border-slate-200 bg-white px-4 py-4 mb-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
         <p className="text-base md:text-lg font-extrabold text-slate-900">AI 답변 속 추천 가게</p>
-        <span className="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-sm font-bold text-green-900">
+        <span className="rounded-full border border-green-200 bg-white px-2.5 py-0.5 text-sm font-bold text-green-900">
           ChatGPT {sampleSize}회 실측
         </span>
       </div>
@@ -674,7 +674,7 @@ export function AIRecommendedPlacesCard({
             : `“${businessName}”은 이번 ${sampleSize}회 답변의 추천 목록에 나오지 않았습니다.`}
         </p>
       </div>
-      <p className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900 leading-snug break-keep">
+      <p className="rounded-lg bg-white px-3 py-2.5 text-sm text-amber-900 leading-snug break-keep">
         AI 답변이며 사실과 다를 수 있습니다. 네이버 지역검색에서 실제로 확인된 가게만 순위로 보여줍니다. 사장님이 실제로 아는 경쟁사와는 다를 수 있습니다 — 가입 후에는 내가 아는 경쟁사를 직접 등록해 AI 노출을 비교할 수 있습니다.
       </p>
     </div>
@@ -730,19 +730,19 @@ export function CompetitorBlogBars({
         <p className="text-base md:text-lg font-extrabold text-slate-900">
           내 가게 vs 경쟁 {competitors.length}곳 · 이름이 나온 블로그 글 수
         </p>
-        <span className="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-sm font-bold text-green-900">
+        <span className="rounded-full border border-green-200 bg-white px-2.5 py-0.5 text-sm font-bold text-green-900">
           실측
         </span>
       </div>
       <div className="space-y-2.5">
         {rows.map((r) => (
           <div key={r.name} className="md:grid md:grid-cols-[220px_minmax(0,1fr)_90px] md:items-center md:gap-3">
-            <p className={`text-sm md:text-base font-bold break-keep mb-1 md:mb-0 ${r.mine ? "text-blue-800" : "text-slate-800"}`}>
+            <p className={`text-sm md:text-base font-bold break-keep mb-1 md:mb-0 ${r.mine ? "text-[#27355c]" : "text-slate-800"}`}>
               {r.name}
             </p>
             <div className="h-6 rounded-md bg-slate-100 overflow-hidden mb-1 md:mb-0" aria-hidden="true">
               <div
-                className={`h-6 rounded-md ${r.mine ? "bg-blue-700" : "bg-slate-500"}`}
+                className={`h-6 rounded-md ${r.mine ? "bg-[#27355c]" : "bg-slate-500"}`}
                 style={{
                   width: `${Math.max(2, Math.round((r.count / max) * 100))}%`,
                   // 줄무늬 = "이상"(100건까지만 살펴봐서 실제로는 더 많음)
@@ -785,7 +785,7 @@ export function ChannelPeriodsCard() {
           <div key={r.ch} className="md:grid md:grid-cols-[200px_minmax(0,1fr)_320px] md:items-center md:gap-4">
             <p className="text-sm md:text-base font-bold text-slate-900 mb-1 md:mb-0">{r.ch}</p>
             <div className="h-3 rounded-full bg-slate-200 mb-1 md:mb-0">
-              <div className={`h-3 rounded-full bg-blue-700 ${r.w}`} />
+              <div className={`h-3 rounded-full bg-[#27355c] ${r.w}`} />
             </div>
             <p className="text-sm text-slate-700 leading-snug break-keep">{r.term}</p>
           </div>
@@ -812,7 +812,7 @@ export function RoadmapCard() {
       <ol className="space-y-2.5">
         {rows.map((r) => (
           <li key={r.wk} className="flex items-start gap-3">
-            <span className="shrink-0 w-16 text-center rounded-lg bg-blue-700 text-white text-sm font-extrabold py-1">
+            <span className="shrink-0 w-16 text-center rounded-lg bg-[#27355c] text-white text-sm font-extrabold py-1">
               {r.wk}
             </span>
             <span className="text-sm md:text-base text-slate-800 leading-snug break-keep">{r.t}</span>
@@ -873,7 +873,7 @@ export function TrialEmailCard({
 
   if (state === "done") {
     return (
-      <div className="rounded-xl border border-green-300 bg-green-50 px-4 md:px-6 py-4 mb-4" role="status">
+      <div className="rounded-xl border border-green-300 bg-white px-4 md:px-6 py-4 mb-4" role="status">
         <p className="text-base font-bold text-green-900">
           {sent ? "결과 요약을 이메일로 보냈습니다" : "이메일을 저장했습니다"}
         </p>
@@ -903,7 +903,7 @@ export function TrialEmailCard({
           placeholder="example@email.com"
           value={email}
           onChange={(ev) => setEmail(ev.target.value)}
-          className="flex-1 min-w-0 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="flex-1 min-w-0 border border-slate-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-[#27355c]"
         />
         <button
           type="submit"
@@ -921,7 +921,7 @@ export function TrialEmailCard({
           className="w-4 h-4 accent-blue-600 shrink-0 mt-0.5"
         />
         <span className="text-sm text-slate-700">
-          <span className="text-blue-700 font-semibold">[필수]</span> 이메일 주소를 결과 발송 목적으로 수집하는 데 동의합니다.{" "}
+          <span className="text-[#27355c] font-semibold">[필수]</span> 이메일 주소를 결과 발송 목적으로 수집하는 데 동의합니다.{" "}
           <Link href="/privacy" target="_blank" className="underline">
             개인정보처리방침
           </Link>

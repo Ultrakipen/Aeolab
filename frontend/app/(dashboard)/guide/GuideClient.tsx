@@ -470,7 +470,7 @@ function NaverSearchOptimizationSection({
               ? "스마트플레이스 완성도를 높이면 플레이스탭 순위와 AI 브리핑 노출 가능성이 함께 올라갑니다."
               : isLikely
               ? "플레이스 완성도가 높을수록 AI탭 노출과 정보형 AI 브리핑 가능성이 높아집니다."
-              : "블로그·콘텐츠가 갖춰질수록 정보형 AI 브리핑·AI탭·네이버 일반 검색 노출이 함께 올라갑니다."}
+              : "블로그·콘텐츠가 갖춰질수록 정보형 AI 브리핑·AI탭·네이버 일반 검색 노출에 함께 도움이 될 수 있습니다."}
           </p>
         </div>
       </div>
@@ -580,7 +580,7 @@ function NaverSearchOptimizationSection({
             ? "네이버 일반 검색(플레이스탭) 순위가 높아질수록 AI 브리핑·AI탭 노출 가능성도 함께 높아집니다. 소개글·리뷰·소식을 먼저 완성하면 플레이스탭 상위 노출 → AI 브리핑 언급 후보가 됩니다."
             : isLikely
             ? "네이버 플레이스탭 완성도가 높아질수록 AI탭 노출 가능성이 높아집니다. 블로그 후기가 쌓이면 정보형 AI 브리핑에서 콘텐츠가 소개될 수 있습니다."
-            : "블로그·콘텐츠 품질이 높아질수록 AI탭·ChatGPT·Gemini 장기 노출 가능성이 높아집니다. 정보형 AI 브리핑에서 콘텐츠가 소개될수록 네이버 일반 검색 순위도 함께 올라갑니다."}
+            : "블로그·콘텐츠 품질이 높아질수록 AI탭·ChatGPT·Gemini 장기 노출 가능성이 높아집니다. 정보형 AI 브리핑에서 콘텐츠가 소개될수록 네이버 일반 검색 순위에도 함께 도움이 될 수 있습니다."}
         </p>
       </div>
 
@@ -2495,7 +2495,7 @@ function MapLinkBox({
         <p className="text-sm font-bold text-blue-800">내 네이버 지도 링크</p>
       </div>
       <p className="text-sm text-gray-600 mb-3 break-keep leading-relaxed">
-        이 링크를 카카오 홈·SNS 소개란에 공유하면 찜·저장·길찾기 클릭이 늘어납니다
+        이 링크를 카카오 홈·SNS 소개란에 공유하면 찜·저장·길찾기 클릭에 도움이 될 수 있습니다
       </p>
       <div className="flex gap-2">
         <input

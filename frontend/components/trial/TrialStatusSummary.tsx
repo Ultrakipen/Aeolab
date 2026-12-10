@@ -70,7 +70,7 @@ function getContextSentence(score: number, userGroup: string): {
     return {
       text: "플레이스형 네이버 AI 브리핑 대상이 아닌 업종입니다",
       sub: "블로그·콘텐츠로 '정보형 AI 브리핑' 노출도 가능합니다. ChatGPT·Gemini·Google AI 개선도 핵심이며, AI탭(업종 제한 없음, 정식 출시)도 확인하세요.",
-      bg: "bg-amber-50 border-amber-200",
+      bg: "bg-white border-amber-200",
       textColor: "text-amber-800",
       subColor: "text-amber-700",
     };
@@ -79,16 +79,16 @@ function getContextSentence(score: number, userGroup: string): {
     return {
       text: "AI 탭 확장 예정 업종 — 지금은 ChatGPT·Gemini 개선이 핵심",
       sub: "'플레이스형' 네이버 AI 브리핑 공식 대상 업종이 아닙니다. 블로그·콘텐츠로 '정보형 AI 브리핑' 노출도 가능하며, 스마트플레이스는 네이버 플레이스 노출에 도움이 됩니다.",
-      bg: "bg-blue-50 border-blue-200",
-      textColor: "text-blue-800",
-      subColor: "text-blue-700",
+      bg: "bg-white border-slate-200",
+      textColor: "text-[#27355c]",
+      subColor: "text-[#27355c]",
     };
   }
   if (score >= 70) {
     return {
       text: "AI 검색에서 내 가게를 잘 찾을 수 있는 수준입니다",
       sub: "네이버 AI 브리핑 노출 안정권 — 지속 유지 관리가 중요합니다",
-      bg: "bg-green-50 border-green-200",
+      bg: "bg-white border-green-200",
       textColor: "text-green-800",
       subColor: "text-green-700",
     };
@@ -97,7 +97,7 @@ function getContextSentence(score: number, userGroup: string): {
     return {
       text: "일부 AI에서 노출되지만 아직 개선이 필요합니다",
       sub: "ChatGPT·Gemini에서 내 가게를 잘 모르는 상태 — 구글 비즈니스 프로필 등록이 노출 가능성을 높이는 첫 단계입니다",
-      bg: "bg-amber-50 border-amber-200",
+      bg: "bg-white border-amber-200",
       textColor: "text-amber-800",
       subColor: "text-amber-700",
     };
@@ -105,7 +105,7 @@ function getContextSentence(score: number, userGroup: string): {
   return {
     text: "지금 AI가 내 가게를 거의 인식하지 못합니다",
     sub: "스마트플레이스 등록·소개글 작성부터 시작하면 점수가 빠르게 오릅니다",
-    bg: "bg-red-50 border-red-200",
+    bg: "bg-white border-red-200",
     textColor: "text-red-800",
     subColor: "text-red-700",
   };
@@ -154,13 +154,13 @@ export default function TrialStatusSummary({
   region,
 }: TrialStatusSummaryProps) {
   const scoreColor =
-    score >= 70 ? "text-green-700" : score >= 40 ? "text-blue-600" : "text-red-700";
+    score >= 70 ? "text-green-700" : score >= 40 ? "text-[#27355c]" : "text-red-700";
   const stageBadgeColor =
     score >= 70
-      ? "bg-green-100 text-green-700"
+      ? "bg-slate-100 text-green-700"
       : score >= 40
-        ? "bg-amber-100 text-amber-700"
-        : "bg-red-100 text-red-700";
+        ? "bg-slate-100 text-amber-700"
+        : "bg-slate-100 text-red-700";
 
   const ctx = getContextSentence(score, userGroup);
 
@@ -176,7 +176,7 @@ export default function TrialStatusSummary({
   } else if (userGroup === "LIKELY") {
     briefingStatus = "na";
     briefingValue = "확장 예정";
-    briefingStatusColor = "text-blue-600";
+    briefingStatusColor = "text-[#27355c]";
   } else if (inBriefing === true) {
     briefingStatus = "ok";
     briefingValue = "노출 중";
@@ -188,7 +188,7 @@ export default function TrialStatusSummary({
   } else {
     briefingStatus = "na";
     briefingValue = "무료 체험 미포함";
-    briefingStatusColor = "text-blue-600";
+    briefingStatusColor = "text-[#27355c]";
   }
 
   // ChatGPT 상태
@@ -274,7 +274,7 @@ export default function TrialStatusSummary({
             <div className="flex gap-4 text-sm">
               <div>
                 <span className="text-gray-600">네이버</span>
-                <span className="ml-1.5 font-bold text-blue-700">{track1}점</span>
+                <span className="ml-1.5 font-bold text-[#27355c]">{track1}점</span>
               </div>
               <div>
                 <span className="text-gray-600">글로벌 AI</span>
@@ -283,7 +283,7 @@ export default function TrialStatusSummary({
             </div>
             <a
               href="#score-breakdown"
-              className="text-sm text-blue-600 underline underline-offset-2 hover:text-blue-700 transition-colors"
+              className="text-sm text-[#27355c] underline underline-offset-2 hover:text-[#27355c] transition-colors"
             >
               점수 계산 방법 ↓
             </a>
@@ -296,23 +296,23 @@ export default function TrialStatusSummary({
           <div>
             <StatusRow
               icon={<Sparkles className="w-5 h-5 text-green-700" />}
-              iconBg="bg-green-50"
+              iconBg="bg-white"
               label="네이버 AI 브리핑"
               status={briefingStatus}
               statusColor={briefingStatusColor}
               value={briefingValue}
             />
             <StatusRow
-              icon={<Bot className="w-5 h-5 text-purple-600" />}
-              iconBg="bg-purple-50"
+              icon={<Bot className="w-5 h-5 text-[#27355c]" />}
+              iconBg="bg-white"
               label="ChatGPT에서 내 가게 인식"
               status={chatgptStatus}
               statusColor={chatgptStatusColor}
               value={chatgptValue}
             />
             <StatusRow
-              icon={<FileText className="w-5 h-5 text-blue-600" />}
-              iconBg="bg-blue-50"
+              icon={<FileText className="w-5 h-5 text-[#27355c]" />}
+              iconBg="bg-white"
               label="블로그 언급 수"
               status={blogStatus}
               statusColor={blogStatusColor}
@@ -320,7 +320,7 @@ export default function TrialStatusSummary({
             />
             <StatusRow
               icon={<PenLine className="w-5 h-5 text-orange-700" />}
-              iconBg="bg-orange-50"
+              iconBg="bg-white"
               label="소개글 Q&A 여부"
               status={faqStatus}
               statusColor={faqStatusColor}
@@ -332,8 +332,8 @@ export default function TrialStatusSummary({
 
       {/* 한 줄 결론 */}
       <div className="px-5 pb-4 pt-3 border-t border-gray-100">
-        <div className="bg-blue-50 rounded-xl px-4 py-3">
-          <p className="text-sm font-semibold text-blue-800 leading-relaxed">
+        <div className="bg-white rounded-xl px-4 py-3">
+          <p className="text-sm font-semibold text-[#27355c] leading-relaxed">
             {conclusion}
           </p>
         </div>
