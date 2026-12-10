@@ -16,7 +16,7 @@
 
 ## 2. 통합 전에 확인해야 할 사실 (미확인 포함)
 
-- **②의 척도 불일치는 코드로 확인됨(12-11)**: 폴백이 비교하는 `exposure_freq`는 점수가 아니라 **Gemini 언급 횟수**(`gemini_scanner.py:149` `"exposure_freq": mention_count`)이고, `schema_score`·`info_completeness` 등은 0~100 점수다. "가장 낮은 값"을 고르면 횟수가 작게 나오는 `exposure_freq`("대표 키워드 추가")가 자주 이길 가능성이 크다. 실제 저장값으로 얼마나 자주 그런지는 미확인(가이드 없는 새 계정 필요). 아래 원래 의심 서술도 함께 읽을 것.
+- **②의 척도 불일치는 코드로 확인됨(12-11)**: 폴백이 비교하는 `exposure_freq`는 점수가 아니라 **Gemini 언급 횟수**(`gemini_scanner.py:149` `"exposure_freq": mention_count`)이고, `schema_score`·`info_completeness` 등은 0~100 점수다. "가장 낮은 값"을 고르면 횟수가 작게 나오는 `exposure_freq`("대표 키워드 추가")가 자주 이길 가능성이 크다. 단, **표본이 100이면 횟수가 곧 퍼센트라 결과가 같고**, 어긋나는 것은 표본이 50(경량 스캔·체험)이거나 실패 건이 빠진 경우다. **12-11 수정함**: `fallbackComparableValue`가 표본 수로 퍼센트 변환(모르면 비교에서 제외), `tests/test_today_action_fallback_scale.py`. 실제 저장값에서 얼마나 자주 그랬는지는 미확인(가이드 없는 새 계정 필요). 아래 원래 의심 서술도 함께 읽을 것.
 - **②의 비교 척도 의심(원래 서술)**: `score_engine.py:1132-1160`이 저장하는 `score_breakdown`에는 옛 키(`exposure_freq`·`schema_score`·`online_mentions`·`info_completeness`·`content_freshness`)와 v3.1 항목 키(`smart_place_completeness`·`blog_crank`·`local_map_score`·`ai_briefing_score`, 순위 미측정이면 `keyword_search_rank` 생략)가 함께 들어 있다. `calcTodayAction`은 `BREAKDOWN_ACTIONS`에 있는 키 중 **값이 가장 낮은 것**을 고르는데, 옛 키와 새 키의 점수 척도가 같은지 확인하지 못했다. 또 `blog_crank`·`local_map_score`·`ai_briefing_score`는 `BREAKDOWN_ACTIONS`에 없어 후보에서 빠진다. 가이드가 있으면 ②는 쓰이지 않으므로 **영향은 가이드 없는 사업장(신규 가입 직후 등)에 한정**된다. → 신규 가입 흐름 점검(사용자 가입 필요) 때 실제 값으로 확인할 것.
 - **③의 키와 ①의 키가 다름**: 갭 차원 키 6개(`keyword_gap_score`·`review_quality`·`smart_place_completeness`·`naver_exposure_confirmed`·`multi_ai_exposure`·`schema_seo`)와 v3.1 항목 키가 일부만 겹친다. 합치려면 대응표가 먼저 필요하다.
 - 가이드(①)의 문장이 실제로 ③과 얼마나 자주 어긋나는지는 **실사용 표본이 없어 모른다**(개발 계정 몇 곳뿐).

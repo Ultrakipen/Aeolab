@@ -232,6 +232,7 @@ export default async function DashboardPage({
     guideTopAction,
     latestScan?.score_breakdown as Record<string, number> | null ?? null,
     !!(business?.has_intro), !!(business?.has_faq),
+    (latestScan?.gemini_result as { sample_size?: number } | null | undefined)?.sample_size ?? null,
   );
   // 키워드 기반 "이번 주" 과제는 쓰지 않는다 — 업종 표준 키워드를 사장님 입력 텍스트와 비교한 값이라 근거가 약하다(2026-10-27)
   const actionCardWeek = guideData?.tools_json?.naver_post_template ? "스마트플레이스 '소식' 탭에 새 공지를 등록하세요" : null;

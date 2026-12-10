@@ -55,6 +55,8 @@ export function calcTodayAction(
   scoreBreakdown: Record<string, number> | null,
   hasIntro: boolean,
   hasFaq: boolean,
+  /** Gemini 측정 표본 수 — exposure_freq(언급 "횟수")를 0~100으로 바꿀 때 쓴다. 모르면 그 항목은 비교에서 뺀다 */
+  exposureSampleSize?: number | null,
 ): string | null {
   if (guideTopAction) return guideTopAction;
   if (!scoreBreakdown) return null;
@@ -63,9 +65,23 @@ export function calcTodayAction(
   if (hasFaq) completedKeys.add("smart_place_completeness");
   const sorted = Object.entries(scoreBreakdown)
     .filter(([key]) => BREAKDOWN_ACTIONS[key] && !completedKeys.has(key))
-    .sort(([, a], [, b]) => Number(a) - Number(b));
+    .map(([key, v]) => [key, fallbackComparableValue(key, Number(v), exposureSampleSize)] as const)
+    .filter((e): e is readonly [string, number] => e[1] != null)
+    .sort(([, a], [, b]) => a - b);
   const lowest = sorted[0];
   return lowest ? (BREAKDOWN_ACTIONS[lowest[0]]?.action ?? null) : null;
+}
+
+/**
+ * 폴백(가이드 없을 때)이 "가장 낮은 항목"을 고르려면 모두 0~100 점수여야 한다.
+ * score_breakdown.exposure_freq 는 점수가 아니라 Gemini 언급 횟수(gemini_scanner.py: "exposure_freq": mention_count)라
+ * 그대로 비교하면 작은 숫자 때문에 거의 항상 이긴다(2026-12-11 발견). 표본 수를 알 때만 퍼센트로 바꾸고, 모르면 비교에서 뺀다.
+ */
+export function fallbackComparableValue(key: string, value: number, exposureSampleSize?: number | null): number | null {
+  if (!Number.isFinite(value)) return null;
+  if (key !== "exposure_freq") return value;
+  if (!exposureSampleSize || exposureSampleSize <= 0) return null;
+  return Math.min(100, (value / exposureSampleSize) * 100);
 }
 
 // ── 플랫폼 결과 맵 ──────────────────────────────────────────
