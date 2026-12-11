@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { syncActiveBusinessCookie } from "@/lib/active-business-client";
 
@@ -23,8 +23,14 @@ export function SidebarBusinessSwitcher({ onClose }: Props) {
   const [loading, setLoading] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const pathname = usePathname();
+  // 사이드바는 페이지를 옮겨도 유지돼 처음 한 번만 조회하면 방금 등록한 사업장이 안 보였다
+  // (온보딩에서 등록 → 대시보드로 이동해도 "사업장 없음"이 남음, 2026-12-11). 사업장이 아직
+  // 없다고 알고 있을 때만 페이지 이동 때 다시 조회한다(있는 사용자는 추가 조회 없음 — Supabase 부하 방지).
+  const hasBusinessesRef = useRef(false);
 
   useEffect(() => {
+    if (hasBusinessesRef.current) return;
     const supabase = createClient();
     supabase
       .from("businesses")
@@ -34,6 +40,7 @@ export function SidebarBusinessSwitcher({ onClose }: Props) {
       .then(
         ({ data }) => {
           const list = (data ?? []) as BizOption[];
+          hasBusinessesRef.current = list.length > 0;
           setBusinesses(list);
           // 활성 사업장 복원: cookie → localStorage → 첫 번째
           try {
@@ -64,7 +71,7 @@ export function SidebarBusinessSwitcher({ onClose }: Props) {
         },
         () => setLoading(false),
       );
-  }, []);
+  }, [pathname]);
 
   // 외부 클릭 시 닫힘
   useEffect(() => {

@@ -1036,7 +1036,7 @@ export default function OnboardingPage() {
             <div className="w-16 h-16 bg-gradient-to-br from-green-400 to-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-green-200">
               <Rocket className="w-8 h-8 text-white" strokeWidth={1.5} />
             </div>
-            <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">등록 완료! 첫 번째 AI 진단을 시작합니다</h1>
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">등록 완료! 이제 첫 번째 AI 진단을 시작해 보세요</h1>
             <p className="text-base text-gray-600 mb-5">아래 3단계를 순서대로 완료하면 내 가게의 AI 노출 현황을 바로 확인할 수 있습니다.</p>
 
             {/* 3단계 온보딩 진행 흐름 */}
@@ -1046,7 +1046,7 @@ export default function OnboardingPage() {
                   no: "Step 1/3",
                   title: "AI 측정 실행",
                   desc: "대시보드에서 [AI 측정 시작] 버튼을 누르면 결과가 나옵니다.",
-                  status: hasFirstScan ? "완료" : "자동 시작 중...",
+                  status: hasFirstScan ? "완료" : "지금 시작 가능",
                   done: hasFirstScan,
                   link: "/dashboard",
                   linkLabel: "대시보드로 이동",
