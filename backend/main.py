@@ -163,6 +163,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(AdminAuditMiddleware)
 
+from utils.slow_request_log import SlowRequestMiddleware  # noqa: E402
+app.add_middleware(SlowRequestMiddleware)  # 가장 바깥 — 모든 미들웨어 시간 포함
+
 app.include_router(scan.router,       prefix="/api/scan",    tags=["scan"])
 app.include_router(report.router,     prefix="/api/report",  tags=["report"])
 app.include_router(guide.router,      prefix="/api/guide",   tags=["guide"])
@@ -241,6 +244,10 @@ async def startup():
         ThreadPoolExecutor(max_workers=_db_threadpool_size)
     )
     _logger.info(f"DB 스레드풀 확장: max_workers={_db_threadpool_size}")
+
+    # 느린 요청·이벤트 루프 지연 계측(읽기 전용, 2026-12-11) — 대시보드 지연 원인 구분용
+    from utils.slow_request_log import loop_lag_monitor
+    asyncio.create_task(loop_lag_monitor())
 
     start_scheduler()
 
