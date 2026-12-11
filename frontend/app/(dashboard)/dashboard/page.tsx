@@ -51,6 +51,11 @@ import { getDefaultGlobalWeight } from "@/lib/dualTrack";
 // 서버 컴포넌트: 공개 도메인(Cloudflare 경유) 대신 로컬 백엔드 직접 호출 (BACKEND_URL은 서버 전용 env)
 const BACKEND = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
 
+// 느린 로드 비율 계산용 분모(2026-12-11) — [dash-slow]는 1초 초과만 남겨 전체 방문 수를 알 수 없었다.
+// 프로세스 시작 이후 끝까지 그려진 대시보드 로드 수(loads)와 그중 1초 초과 수(slow). 재시작하면 0부터.
+// 비율 = slow/loads(같은 줄의 최신 값 기준). 리다이렉트·오류로 끝난 로드는 세지 않는다.
+let _dashLoads = 0;
+let _dashSlow = 0;
 
 export default async function DashboardPage({
   searchParams,
@@ -308,7 +313,11 @@ export default async function DashboardPage({
 
   const briefingCats = await tm("briefing", fetchBriefingCategories());
   const _total = Date.now() - _t0;
-  if (_total > 1000) console.warn("[dash-slow]", JSON.stringify({ total: _total, ..._m }));
+  _dashLoads += 1;
+  if (_total > 1000) {
+    _dashSlow += 1;
+    console.warn("[dash-slow]", JSON.stringify({ total: _total, ..._m, loads: _dashLoads, slow: _dashSlow }));
+  }
   const briefingEligibility = getBriefingEligibility(
     business?.category ?? "",
     !!business?.is_franchise,
