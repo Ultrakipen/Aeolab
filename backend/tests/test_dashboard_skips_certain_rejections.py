@@ -70,3 +70,18 @@ def test_next_server_event_loop_lag_monitor_is_registered_for_node_runtime_only(
     assert "startServerLoopLagMonitor" not in ins.split('NEXT_RUNTIME === "edge"', 1)[1]
     mon = _read("lib/serverLoopLag.ts")
     assert "timer.unref" in mon and "[fe-loop-lag]" in mon
+
+
+def test_dashboard_overlaps_stage2_with_stage1_but_only_trusts_verified_business_id():
+    """2단계 조회를 1단계(사업장 목록)가 끝나기 전에 시작하되, 목록으로 확인된 사업장일 때만 결과를 쓴다(2026-12-11)."""
+    page = _read("app/(dashboard)/dashboard/page.tsx")
+    start = page.index("const startStage2Queries = (bizId: string) => Promise.all([")
+    stage1 = page.index("const _s1 = Date.now();")
+    assert start < page.index("const earlyStage2P =") < stage1  # 1단계 시작 전에 2단계가 시작된다
+    # 조기 결과는 확인된 ID와 같을 때만 쓰고, 아니면 확인된 ID로 다시 조회한다(타인·없는 ID 방어)
+    assert "business && activeBizId && business.id === activeBizId ? await earlyStage2P : null" in page
+    assert "earlyStage2 ?? await startStage2Queries(business.id)" in page
+    # 조기 조회의 실패가 처리되지 않은 거절로 남지 않아야 한다
+    assert ".catch(() => null);" in page[page.index("const earlyStage2P ="):stage1]
+    # 사업장 ID가 들어가는 조회는 이 함수 하나뿐이어야 한다(조기/폴백 경로가 같은 쿼리를 쓴다)
+    assert page.count('tm("s2-scan",') == 1
