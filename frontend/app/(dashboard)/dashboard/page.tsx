@@ -57,6 +57,14 @@ const BACKEND = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL |
 let _dashLoads = 0;
 let _dashSlow = 0;
 
+// 부가 조회를 첫 화면에서 기다리는 최대 시간(ms, 제안값 — 실측 후 조정). 넘으면 null을 돌려주고 원래 요청은 계속 진행된다.
+const BENCHMARK_WAIT_MS = 2500;
+function withinBudget<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
+
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -91,18 +99,18 @@ export default async function DashboardPage({
     _activePlan,
     { data: profileRow },
   ] = await Promise.all([
-    supabase.auth.getSession(),
-    selectedBizId ? Promise.resolve(selectedBizId) : getActiveBusinessId(user.id),
-    supabase
+    tm("s1-session", supabase.auth.getSession()),
+    selectedBizId ? Promise.resolve(selectedBizId) : tm("s1-activeBiz", getActiveBusinessId(user.id)),
+    tm("s1-businesses", supabase
       .from("businesses")
       .select("id, name, category, region, business_type, website_url, naver_place_id, google_place_id, kakao_place_id, kakao_score, kakao_checklist, kakao_registered, is_active, naver_place_url, review_count, avg_rating, keywords, is_smart_place, has_faq, has_recent_post, has_intro, visitor_review_count, receipt_review_count, blog_url, blog_keyword_coverage, blog_post_count, blog_mention_count, blog_analyzed_at, checklist_overrides, is_franchise, ai_info_tab_status, naver_intro_draft, naver_intro_generated_at, global_intro_draft, global_intro_generated_at, talktalk_faq_draft, talktalk_faq_generated_at, smart_place_measured")
       .eq("user_id", user.id)
       .eq("is_active", true)
       .order("created_at", { ascending: true })
-      .limit(5),
-    getCachedActivePlan(user.id),
-    supabase
-      .from("profiles").select("onboarding_done, basic_trial_used, free_scan_month, free_scan_monthly_count").eq("user_id", user.id).maybeSingle(),
+      .limit(5)),
+    tm("s1-plan", getCachedActivePlan(user.id)),
+    tm("s1-profile", supabase
+      .from("profiles").select("onboarding_done, basic_trial_used, free_scan_month, free_scan_monthly_count").eq("user_id", user.id).maybeSingle()),
   ]);
   _m.stage1 = Date.now() - _s1;
   const accessToken = session?.access_token ?? "";
@@ -152,24 +160,30 @@ export default async function DashboardPage({
     benchmarkRes, { data: latestGuide }, { count: scanUsedToday },
   ] = business
     ? await Promise.all([
-        supabase.from("scan_results")
+        tm("s2-scan", supabase.from("scan_results")
           .select("id, scanned_at, query_used, gemini_result, chatgpt_result, naver_result, google_result, kakao_result, website_check_result, smart_place_completeness_result, exposure_freq, total_score, unified_score, track1_score, track2_score, naver_weight, global_weight, growth_stage, growth_stage_label, is_keyword_estimated, keyword_coverage, score_breakdown, naver_channel_score, global_channel_score, rank_in_query, competitor_scores, top_missing_keywords, keyword_ranks, photo_categories, naver_ai_tab_visible, naver_ai_tab_excerpt")
-          .eq("business_id", business.id).order("scanned_at", { ascending: false }).limit(1),
-        supabase.from("competitors").select("id, name").eq("business_id", business.id).eq("is_active", true),
-        supabase.from("score_history")
+          .eq("business_id", business.id).order("scanned_at", { ascending: false }).limit(1)),
+        tm("s2-competitors", supabase.from("competitors").select("id, name").eq("business_id", business.id).eq("is_active", true)),
+        tm("s2-history", supabase.from("score_history")
           .select("id, business_id, score_date, total_score, exposure_freq, unified_score, track1_score, track2_score, context")
-          .eq("business_id", business.id).order("score_date", { ascending: false }).limit(30),
+          .eq("business_id", business.id).order("score_date", { ascending: false }).limit(30)),
+        // 업종 평균은 부가 정보다 — 캐시(1시간)가 비었을 때 백엔드가 조회를 최대 6번 직렬로 타서 15초까지 걸리므로
+        // 첫 화면은 BENCHMARK_WAIT_MS까지만 기다리고, 못 받으면 "평균 없음"으로 그린다(요청은 계속 진행돼 백엔드 캐시가
+        // 채워지므로 다음 로드부터 보인다). 값이 없을 때의 표시 경로(benchmarkAvg undefined)는 기존 fallback과 같다.
         business.category && business.region
-          ? tf("benchmark", `${BACKEND}/api/report/benchmark/${business.category}/${encodeURIComponent(business.region)}`).then((r) => r.ok ? r.json() : null).catch(() => null)
+          ? withinBudget(
+              tf("benchmark", `${BACKEND}/api/report/benchmark/${business.category}/${encodeURIComponent(business.region)}`).then((r) => r.ok ? r.json() : null).catch(() => null),
+              BENCHMARK_WAIT_MS,
+            )
           : Promise.resolve(null),
         // context 필터 필수(2026-09-02) — 없으면 ad_defense 등 다른 기능의 콘텐츠 없는
         // 카운터 행이 최신일 때 대시보드 "다음 할 일" 카드가 빈 값으로 표시됨
-        supabase.from("guides").select("priority_json, next_month_goal, tools_json, generated_at")
+        tm("s2-guide", supabase.from("guides").select("priority_json, next_month_goal, tools_json, generated_at")
           .eq("business_id", business.id).in("context", ["location_based", "non_location"])
           .order("generated_at", { ascending: false }).limit(1)
-          .then((r) => ({ data: r.data?.[0] ?? null })),
-        supabase.from("scan_results").select("id", { count: "exact", head: true })
-          .eq("business_id", business.id).gte("scanned_at", todayISO + "T00:00:00"),
+          .then((r) => ({ data: r.data?.[0] ?? null }))),
+        tm("s2-scanCount", supabase.from("scan_results").select("id", { count: "exact", head: true })
+          .eq("business_id", business.id).gte("scanned_at", todayISO + "T00:00:00")),
       ])
     : [
         { data: null }, { data: null }, { data: null }, null, { data: null },

@@ -40,3 +40,24 @@ def test_strength_card_clears_stale_lock_before_refetching():
     free_at = card.index('if (plan === "free") {')
     clear_at = card.index("setPlanLocked(false);")
     assert free_at < clear_at < card.index("naver-seo-strength/${businessId}")
+
+
+def test_dashboard_does_not_block_first_paint_on_benchmark():
+    """업종 벤치마크는 캐시가 비면 15초까지 걸린다(2026-12-11 실측) — 첫 화면은 상한까지만 기다린다."""
+    page = _read("app/(dashboard)/dashboard/page.tsx")
+    assert "const BENCHMARK_WAIT_MS = 2500;" in page
+    call = page[page.index('tf("benchmark"'):]
+    # 벤치마크 요청이 withinBudget으로 감싸져 있어야 한다
+    head = page[: page.index('tf("benchmark"')]
+    assert head.rstrip().endswith("withinBudget(")
+    assert "BENCHMARK_WAIT_MS," in call.split("Promise.resolve(null)", 1)[0]
+    # 시간 안에 못 받으면 null → 기존 '평균 없음' 표시 경로
+    assert "benchmarkAvg={benchmark?.fallback ? undefined : benchmark?.avg_score}" in page
+
+
+def test_dashboard_stage_queries_are_individually_timed():
+    """느린 단계가 어떤 조회인지 [dash-slow]에서 바로 읽을 수 있어야 한다(2026-12-11)."""
+    page = _read("app/(dashboard)/dashboard/page.tsx")
+    for label in ("s1-session", "s1-activeBiz", "s1-businesses", "s1-plan", "s1-profile",
+                  "s2-scan", "s2-competitors", "s2-history", "s2-guide", "s2-scanCount", "benchmark"):
+        assert f'"{label}"' in page, label
