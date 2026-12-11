@@ -28,6 +28,11 @@ interface NaverSeoStrengthData {
 interface Props {
   businessId: string;
   token: string | null;
+  /**
+   * 현재 요금제(관리자 우회가 반영된 값). 무료면 서버가 반드시 403 PLAN_REQUIRED로 답하므로 요청을 보내지 않고
+   * 곧바로 잠금 안내를 보여 준다(대시보드 첫 로드의 동시 요청 감소, 2026-12-11). 모르면 기존처럼 요청한다.
+   */
+  plan?: string;
 }
 
 /** 순위 밴딩: 낮은 숫자 = 높은 순위 (1위가 최고) */
@@ -69,7 +74,7 @@ function TrendLabel({ direction }: { direction: "up" | "down" | "stable" }) {
   return                           <span className="text-sm text-gray-600">유지</span>;
 }
 
-export default function NaverSearchStrengthCard({ businessId, token }: Props) {
+export default function NaverSearchStrengthCard({ businessId, token, plan }: Props) {
   const [data,       setData]       = useState<NaverSeoStrengthData | null>(null);
   const [loading,    setLoading]    = useState(true);
   const [planLocked, setPlanLocked] = useState(false);
@@ -79,6 +84,11 @@ export default function NaverSearchStrengthCard({ businessId, token }: Props) {
     if (!businessId || !token) {
       setLoading(false);
       if (!token) setFetchError(true);
+      return;
+    }
+    if (plan === "free") {
+      setPlanLocked(true);
+      setLoading(false);
       return;
     }
 
@@ -127,7 +137,7 @@ export default function NaverSearchStrengthCard({ businessId, token }: Props) {
     })();
 
     return () => { cancelled = true; };
-  }, [businessId, token]);
+  }, [businessId, token, plan]);
 
   // 파생 값 계산
   const rankTrend = data?.keyword_rank_trend ? getKeywordRankTrend(data.keyword_rank_trend) : "stable";

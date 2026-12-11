@@ -1,0 +1,32 @@
+"""대시보드 첫 로드에서 결과가 뻔한 요청을 보내지 않는다(2026-12-11).
+
+무료 계정의 naver-seo-strength는 항상 403 PLAN_REQUIRED, 측정 전 계정의 onboarding-action은 항상 412다.
+둘 다 서버 DB 조회를 일으키므로(실측 2~3.5초) 프런트가 알고 있는 값으로 먼저 걸러 동시 요청을 줄인다.
+"""
+from pathlib import Path
+
+FE = Path(__file__).resolve().parents[2] / "frontend"
+
+
+def _read(rel: str) -> str:
+    return (FE / rel).read_text(encoding="utf-8")
+
+
+def test_strength_card_skips_request_for_free_plan_and_parent_passes_plan():
+    card = _read("components/dashboard/NaverSearchStrengthCard.tsx")
+    assert 'if (plan === "free") {' in card and "setPlanLocked(true);" in card
+    # 요청 호출보다 앞에서 걸러야 한다
+    assert card.index('if (plan === "free") {') < card.index("naver-seo-strength/${businessId}")
+    assert "}, [businessId, token, plan]);" in card
+    zone = _read("app/(dashboard)/dashboard/sections/DashboardInsightZone.tsx")
+    assert "<NaverSearchStrengthCard businessId={bizId} token={accessToken} plan={plan} />" in zone
+
+
+def test_day7_card_skips_request_before_first_scan_and_parent_passes_flag():
+    card = _read("components/dashboard/Day7ActionCard.tsx")
+    assert "if (hasLatestScan === false) {" in card
+    assert card.index("if (hasLatestScan === false) {") < card.index("onboarding-action/${bizId}")
+    assert "[bizId, hidden, hasLatestScan]" in card
+    zone = _read("app/(dashboard)/dashboard/sections/DashboardActionZone.tsx")
+    assert "hasLatestScan={hasLatestScan}" in zone.split("<Day7ActionCard", 1)[1].split("/>", 1)[0] + "/>" or \
+        "hasLatestScan={hasLatestScan}" in zone.split("<Day7ActionCard", 1)[1][:200]

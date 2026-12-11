@@ -186,6 +186,7 @@ export default function DashboardActionZone({
       <Day7ActionCard
         bizId={bizId}
         userCreatedAt={userCreatedAt}
+        hasLatestScan={hasLatestScan}
         header={
           <ZoneHeader
             icon={<Calendar className="w-3.5 h-3.5" />}

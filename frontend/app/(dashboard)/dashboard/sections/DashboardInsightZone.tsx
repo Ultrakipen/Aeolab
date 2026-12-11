@@ -292,7 +292,7 @@ export default function DashboardInsightZone({
       )}
 
       {/* ─── 네이버 검색 기반 강화 현황 ─── */}
-      <NaverSearchStrengthCard businessId={bizId} token={accessToken} />
+      <NaverSearchStrengthCard businessId={bizId} token={accessToken} plan={plan} />
 
       {/* ─── 부가 분석 — 기본 접힘 ─── */}
       {!showMore ? (

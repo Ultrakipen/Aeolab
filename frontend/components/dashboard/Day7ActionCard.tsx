@@ -24,6 +24,11 @@ interface Day7ActionCardProps {
    * 카드는 데이터가 없거나 오류면 null을 돌려주는데 제목이 카드 밖에 있으면 "이번 주 액션" 제목만 남아 빈 구역처럼 보였다(2026-12-10).
    */
   header?: ReactNode;
+  /**
+   * 측정 기록이 있는지. 명시적으로 false면 서버가 반드시 412("먼저 측정이 필요")로 답하므로 요청을 보내지 않는다
+   * (대시보드 첫 로드의 동시 요청을 줄이기 위함, 2026-12-11). 모르면(undefined) 기존처럼 요청한다.
+   */
+  hasLatestScan?: boolean;
 }
 
 interface OnboardingActionResponse {
@@ -77,6 +82,7 @@ export default function Day7ActionCard({
   userCreatedAt,
   createdAt,
   header,
+  hasLatestScan,
 }: Day7ActionCardProps) {
   const mode = getCardMode(userCreatedAt, createdAt);
   const router = useRouter();
@@ -104,6 +110,12 @@ export default function Day7ActionCard({
   // API 호출
   useEffect(() => {
     if (hidden) return;
+    if (hasLatestScan === false) {
+      // 측정 전에는 서버가 412로 답하고 카드는 숨겨진다 — 결과가 같으므로 요청을 생략한다
+      setLoading(false);
+      setHidden(true);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -151,7 +163,7 @@ export default function Day7ActionCard({
     return () => {
       cancelled = true;
     };
-  }, [bizId, hidden]);
+  }, [bizId, hidden, hasLatestScan]);
 
   // shown 이벤트 1회 발송
   useEffect(() => {
