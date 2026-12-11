@@ -111,9 +111,10 @@ export default function Day7ActionCard({
   useEffect(() => {
     if (hidden) return;
     if (hasLatestScan === false) {
-      // 측정 전에는 서버가 412로 답하고 카드는 숨겨진다 — 결과가 같으므로 요청을 생략한다
+      // 측정 전에는 서버가 412로 답하고 카드는 보이지 않는다 — 결과가 같으므로 요청을 생략한다.
+      // hidden은 건드리지 않는다: 첫 측정이 끝나 hasLatestScan이 true가 되면 이 효과가 다시 돌아 카드가 나타난다
+      // (hidden을 true로 두면 새로고침 전까지 영구히 숨겨짐).
       setLoading(false);
-      setHidden(true);
       return;
     }
     let cancelled = false;

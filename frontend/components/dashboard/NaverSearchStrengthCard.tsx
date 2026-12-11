@@ -91,6 +91,8 @@ export default function NaverSearchStrengthCard({ businessId, token, plan }: Pro
       setLoading(false);
       return;
     }
+    // 무료에서 유료로 바뀐 뒤(새로고침 없이) 다시 요청할 때 이전의 잠금 표시가 남지 않게 한다
+    setPlanLocked(false);
 
     let cancelled = false;
 

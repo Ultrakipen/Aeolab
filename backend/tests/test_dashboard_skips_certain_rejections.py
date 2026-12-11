@@ -24,9 +24,19 @@ def test_strength_card_skips_request_for_free_plan_and_parent_passes_plan():
 
 def test_day7_card_skips_request_before_first_scan_and_parent_passes_flag():
     card = _read("components/dashboard/Day7ActionCard.tsx")
-    assert "if (hasLatestScan === false) {" in card
-    assert card.index("if (hasLatestScan === false) {") < card.index("onboarding-action/${bizId}")
+    start = card.index("if (hasLatestScan === false) {")
+    assert start < card.index("onboarding-action/${bizId}")
+    skip_block = card[start:card.index("return;", start)]
+    # 측정 전 생략은 hidden을 켜지 않는다 — 켜면 첫 측정 후에도 새로고침 전까지 카드가 영구히 숨겨진다
+    assert "setHidden(true)" not in skip_block
     assert "[bizId, hidden, hasLatestScan]" in card
     zone = _read("app/(dashboard)/dashboard/sections/DashboardActionZone.tsx")
-    assert "hasLatestScan={hasLatestScan}" in zone.split("<Day7ActionCard", 1)[1].split("/>", 1)[0] + "/>" or \
-        "hasLatestScan={hasLatestScan}" in zone.split("<Day7ActionCard", 1)[1][:200]
+    day7_tag = zone[zone.index("<Day7ActionCard"):].split("header={", 1)[0]
+    assert "hasLatestScan={hasLatestScan}" in day7_tag
+
+
+def test_strength_card_clears_stale_lock_before_refetching():
+    card = _read("components/dashboard/NaverSearchStrengthCard.tsx")
+    free_at = card.index('if (plan === "free") {')
+    clear_at = card.index("setPlanLocked(false);")
+    assert free_at < clear_at < card.index("naver-seo-strength/${businessId}")
