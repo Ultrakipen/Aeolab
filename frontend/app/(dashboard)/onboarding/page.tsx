@@ -153,6 +153,10 @@ export default function OnboardingPage() {
     setTrialReview(loadTrialReviewInput());
   }, []);
   const [showManualInput, setShowManualInput] = useState(false);
+  // 직접 입력 영역은 이름이 없거나 지역이 비어 있으면 늘 펼친다. 이전에는 이름을 한 글자만 쳐도
+  // (`!form.name`이 거짓이 돼) 입력 칸 전체가 사라져 "시험" 입력 시 "시"만 남고, 검색으로 고른 가게의
+  // 지역이 비어도 안내 문구만 보일 뿐 입력 칸이 접혀 있었다(2026-12-11 실제 타이핑으로 확인).
+  const manualOpen = showManualInput || !form.name || !form.region;
   const [naverSearching, setNaverSearching] = useState(false);
   const [naverSearchMsg, setNaverSearchMsg] = useState("");
   const [registeredBizId, setRegisteredBizId] = useState<string | null>(null);
@@ -590,7 +594,7 @@ export default function OnboardingPage() {
                     <div>
                       <span className="text-gray-600 block">지역</span>
                       <span className={`font-semibold ${form.region ? "text-gray-900" : "text-amber-700"}`}>
-                        {form.region || "직접 입력 필요"}
+                        {form.region || "아래 '지역' 칸에 입력해 주세요"}
                       </span>
                     </div>
                     <div className="col-span-2">
@@ -627,20 +631,23 @@ export default function OnboardingPage() {
               )}
 
               {/* ─── 직접 입력 토글 ─── */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setShowManualInput(v => !v)}
-                  aria-expanded={showManualInput}
-                  className="flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-700 transition-colors"
-                >
-                  <ChevronDown className={`w-4 h-4 transition-transform ${showManualInput ? "rotate-180" : ""}`} />
-                  {form.name ? "정보를 직접 수정하기" : "검색이 안 된다면 직접 입력하기"}
-                </button>
-              </div>
+              {/* 이름만 있고 지역이 비어 있으면 입력 영역이 강제로 펼쳐지므로(위 manualOpen) 접기 버튼은 숨긴다 */}
+              {!(form.name && !form.region) && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowManualInput(v => !v)}
+                    aria-expanded={manualOpen}
+                    className="flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-700 transition-colors"
+                  >
+                    <ChevronDown className={`w-4 h-4 transition-transform ${manualOpen ? "rotate-180" : ""}`} />
+                    {form.name ? "정보를 직접 수정하기" : "검색이 안 된다면 직접 입력하기"}
+                  </button>
+                </div>
+              )}
 
               {/* ─── 직접 입력 영역 (토글) ─── */}
-              {(showManualInput || !form.name) && (
+              {manualOpen && (
                 <div className="space-y-4 border border-gray-200 rounded-xl p-4 bg-gray-50">
                   <p className="text-sm font-semibold text-gray-600">직접 입력</p>
 
@@ -653,7 +660,7 @@ export default function OnboardingPage() {
                       className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-600"
                       placeholder="예: 연남동 미숙이돈까스"
                       value={form.name}
-                      onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                      onChange={e => { setShowManualInput(true); setForm(f => ({ ...f, name: e.target.value })); }}
                       required
                     />
                     <p className="text-sm text-gray-600 mt-1">카카오맵·네이버에 등록된 정확한 이름</p>
@@ -685,7 +692,7 @@ export default function OnboardingPage() {
                         className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-600"
                         placeholder="예: 서울 강남구"
                         value={form.region}
-                        onChange={e => setForm(f => ({ ...f, region: e.target.value }))}
+                        onChange={e => { setShowManualInput(true); setForm(f => ({ ...f, region: e.target.value })); }}
                         required
                       />
                       <p className="text-sm text-gray-600 mt-1">읍·면·동 수준으로 입력할수록 정확합니다</p>
@@ -729,7 +736,7 @@ export default function OnboardingPage() {
               )}
 
               {/* ─── 업종 (검색으로 선택 시, 직접 입력 접힌 상태에서도 변경 가능) ─── */}
-              {form.name && !showManualInput && (
+              {form.name && !manualOpen && (
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">
                     업종 <span className="text-red-700">*</span>

@@ -28,3 +28,20 @@ def test_sidebar_refetches_businesses_on_navigation_only_while_empty():
     # 사업장이 이미 있으면 다시 조회하지 않는다(Supabase 부하)
     assert "hasBusinessesRef.current" in src
     assert "if (hasBusinessesRef.current) return;" in src
+
+
+def test_manual_entry_area_survives_typing_a_name():
+    """직접 입력 칸에 이름을 치면 한 글자 뒤 입력 영역이 사라져 "시험"이 "시"가 되던 결함(실제 타이핑으로 확인).
+
+    영역 표시 조건에 `!form.name`만 있으면 이름이 생기는 순간 닫힌다. 이름·지역 입력은 영역을 고정(sticky)으로
+    열고, 이름만 있고 지역이 비면 늘 펼쳐야 한다.
+    """
+    src = ONBOARDING.read_text(encoding="utf-8")
+    assert "(showManualInput || !form.name) && (" not in src
+    assert "const manualOpen = showManualInput || !form.name || !form.region;" in src
+    assert "{manualOpen && (" in src
+    # 이름·지역 입력 칸 모두 영역을 고정으로 연다
+    assert "setShowManualInput(true); setForm(f => ({ ...f, name:" in src
+    assert "setShowManualInput(true); setForm(f => ({ ...f, region:" in src
+    # 지역이 비었을 때 안내가 "직접 입력 필요"만 말하고 위치를 알리지 않는 문구로 되돌아가지 않는다
+    assert '"직접 입력 필요"' not in src
