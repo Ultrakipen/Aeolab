@@ -61,3 +61,12 @@ def test_dashboard_stage_queries_are_individually_timed():
     for label in ("s1-session", "s1-activeBiz", "s1-businesses", "s1-plan", "s1-profile",
                   "s2-scan", "s2-competitors", "s2-history", "s2-guide", "s2-scanCount", "benchmark"):
         assert f'"{label}"' in page, label
+
+
+def test_next_server_event_loop_lag_monitor_is_registered_for_node_runtime_only():
+    ins = _read("instrumentation.ts")
+    node_part = ins.split('NEXT_RUNTIME === "nodejs"', 1)[1].split('NEXT_RUNTIME === "edge"', 1)[0]
+    assert "startServerLoopLagMonitor()" in node_part
+    assert "startServerLoopLagMonitor" not in ins.split('NEXT_RUNTIME === "edge"', 1)[1]
+    mon = _read("lib/serverLoopLag.ts")
+    assert "timer.unref" in mon and "[fe-loop-lag]" in mon
